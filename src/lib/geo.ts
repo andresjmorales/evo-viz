@@ -13,55 +13,62 @@ export function latLonToVec3(lat: number, lon: number, r = 1): THREE.Vector3 {
   );
 }
 
-export interface SpherePath {
+export function vec3ToLatLon(v: THREE.Vector3): [number, number] {
+  const lat = 90 - Math.acos(Math.min(1, Math.max(-1, v.y / v.length()))) / RAD;
+  let lon = Math.atan2(v.z, -v.x) / RAD - 180;
+  if (lon < -180) lon += 360;
+  return [lat, lon];
+}
+
+const EARTH_KM = 6371;
+
+export interface RoutePath {
+  /** Evenly spaced points on the unit sphere. */
   points: THREE.Vector3[];
-  /** Stretches of the path that cross water, as [from, to] fractions of its length. */
-  sea: [number, number][];
+  /** Distance of each point from the start, in km. */
+  km: Float32Array;
+  length: number;
+  /** 1 where the route crosses water. */
+  sea: Uint8Array;
 }
 
 /**
- * A smooth path over the sphere through [lat, lon] waypoints. Segments are
- * great-circle interpolated first so the spline never cuts through the globe
- * or strays from the waypoints, which are placed to keep routes on land.
+ * A smooth road over the sphere through [lat, lon] waypoints: a centripetal
+ * spline, which never overshoots its waypoints, pressed onto the globe. The
+ * waypoints are close enough together that it stays on land where they do;
+ * `npm run check:routes` samples this same curve.
  */
-export function spherePath(
-  waypoints: [number, number][],
-  radius: number,
-  seaSegments: number[] | "all" = [],
-): SpherePath {
+export function routePath(waypoints: [number, number][], seaSegments: number[] | "all" = [], stepKm = 45): RoutePath {
+  const way = waypoints.map(([lat, lon]) => latLonToVec3(lat, lon));
+  const curve = new THREE.CatmullRomCurve3(way, false, "centripetal");
+  const segs = way.length - 1;
   const dense: THREE.Vector3[] = [];
-  const cum: number[] = [0];
-  for (let i = 0; i < waypoints.length - 1; i++) {
-    const a = latLonToVec3(waypoints[i][0], waypoints[i][1]);
-    const b = latLonToVec3(waypoints[i + 1][0], waypoints[i + 1][1]);
-    const angle = a.angleTo(b);
-    cum.push(cum[i] + angle);
-    const steps = Math.max(2, Math.ceil(angle / (1.5 * RAD)));
-    for (let s = 0; s < steps; s++) {
-      dense.push(slerp(a, b, s / steps));
+  const water: number[] = [];
+  const PER = 40;
+  for (let i = 0; i < segs; i++) {
+    const wet = seaSegments === "all" || seaSegments.includes(i) ? 1 : 0;
+    for (let k = 0; k < PER; k++) {
+      dense.push(curve.getPoint((i + k / PER) / segs).normalize());
+      water.push(wet);
     }
   }
-  const lastWp = waypoints[waypoints.length - 1];
-  dense.push(latLonToVec3(lastWp[0], lastWp[1]));
-  const total = cum[cum.length - 1] || 1;
-  const samples = Math.max(120, Math.ceil(total / (0.45 * RAD)));
-  const curve = new THREE.CatmullRomCurve3(dense, false, "centripetal");
-  const points = curve
-    .getSpacedPoints(samples)
-    .map((p) => p.normalize().multiplyScalar(radius));
-  const sea: [number, number][] =
-    seaSegments === "all"
-      ? [[0, 1]]
-      : seaSegments.map((i) => [cum[i] / total, cum[i + 1] / total]);
-  return { points, sea };
-}
-
-function slerp(a: THREE.Vector3, b: THREE.Vector3, t: number): THREE.Vector3 {
-  const omega = a.angleTo(b);
-  if (omega < 1e-5) return a.clone();
-  const s = Math.sin(omega);
-  return a
-    .clone()
-    .multiplyScalar(Math.sin((1 - t) * omega) / s)
-    .add(b.clone().multiplyScalar(Math.sin(t * omega) / s));
+  dense.push(way[segs].clone().normalize());
+  water.push(water[water.length - 1]);
+  const cum = [0];
+  for (let i = 1; i < dense.length; i++) cum.push(cum[i - 1] + dense[i].angleTo(dense[i - 1]) * EARTH_KM);
+  const length = cum[cum.length - 1];
+  const n = Math.max(24, Math.ceil(length / stepKm)) + 1;
+  const points: THREE.Vector3[] = [];
+  const km = new Float32Array(n);
+  const sea = new Uint8Array(n);
+  let j = 0;
+  for (let i = 0; i < n; i++) {
+    const at = (i / (n - 1)) * length;
+    while (j < dense.length - 2 && cum[j + 1] < at) j++;
+    const f = (at - cum[j]) / Math.max(1e-6, cum[j + 1] - cum[j]);
+    points.push(dense[j].clone().lerp(dense[j + 1], Math.min(1, f)).normalize());
+    km[i] = at;
+    sea[i] = water[j];
+  }
+  return { points, km, length, sea };
 }

@@ -68,7 +68,6 @@ export interface Taxon {
   discovery: string;
   claimIds: string[];
   fossilIds: string[];
-  migrationIds: string[];
   morph: MorphParams;
 }
 

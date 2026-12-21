@@ -14,7 +14,11 @@ const SECTIONS: [string, string][] = [
   ],
   [
     "Dates, routes and the globe",
-    "Dates are rounded mid-range figures and striped bar ends mark especially uncertain ones. Fossil sites are plotted at their real coordinates and light up for the period their fossils cover. Routes are the least certain element: the dated endpoints are evidence, the line between them is the simplest path over land. Coastlines move with sea level: the globe compares measured sea-floor depth (NOAA ETOPO2) with a published sea-level record, reliable for the last 800 thousand years and a rough guide before that. Ice sheets are not drawn. Dashed stretches of a route are water crossings.",
+    "Dates are rounded mid-range figures and striped bar ends mark especially uncertain ones. Fossil sites are plotted at their real coordinates and light up for the period their fossils cover. Routes are the least certain element: the dated endpoints are evidence, the line between them is the simplest path over land. Dashed stretches of a route are water crossings. A species’ region is land that could be walked to from its dated finds without crossing deep water: strong close to a find, faint where only a route suggests it. It shows where the evidence is, and a species may well have lived beyond it.",
+  ],
+  [
+    "Coasts, ice and snow",
+    "Coastlines move with sea level. The globe compares measured sea-floor depth (NOAA ETOPO) with a published sea-level record, reliable for the last 800 thousand years and a rough guide before that. Ice sheets for the last 80 thousand years follow PaleoMIST (Gowan and colleagues, 2021); for older ice ages they follow the mapped limits in Batchelor and colleagues (2019), and moments between the maps are filled in from sea level. Before about 800 thousand years the ice is a guess at the right size, borrowed from better-known ice ages. Mountain snow and sea ice come from a simple rule of latitude, height and cold, and are there for atmosphere. The colour of the land is today’s, from NASA’s Blue Marble: past deserts and forests came and went, and the globe does not show that.",
   ],
   [
     "The 3D skulls",
@@ -30,7 +34,7 @@ const SECTIONS: [string, string][] = [
   ],
   [
     "Where it will be wrong",
-    "This is a synthesis by a non-specialist tool, and the field moves. The 2025 reanalysis of the Yunxian skull, which may redraw the Denisovan branch, is a reminder that trees change. Follow the footnotes, and treat anything here as a starting point.",
+    "This is a synthesis by a non-specialist tool, and the field moves. The Yunxian skulls from China are a reminder: a 2025 study made them a million years old and redrew the Denisovan branch around them, and a 2026 study made them 1.77 million years old and Homo erectus. Follow the footnotes, and treat anything here as a starting point.",
   ],
 ];
 

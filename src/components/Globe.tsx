@@ -1,354 +1,216 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type RefObject } from "react";
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
-import { geoEquirectangular, geoGraticule10, geoPath } from "d3-geo";
-import { feature } from "topojson-client";
-import type { Topology } from "topojson-specification";
 import { sites } from "@/data/fossils";
-import { ICE_SHEETS, PRESENT_ICE_CLIP, iceFraction } from "@/data/ice";
+import { ICE_SHEET_COLS, ICE_TILES, ICE_TILE_SIZE, PRESENT_ICE, iceState } from "@/data/ice";
 import { migrations } from "@/data/migrations";
-import { APE_ANCESTOR, RANGE_PATCHES, patchState } from "@/data/ranges";
+import { APE_ANCESTOR, FINDS, regionLayers } from "@/data/ranges";
+import { SHOTS, shotIndexForKa } from "@/data/story";
 import { taxa } from "@/data/taxa";
 import { seaLevel } from "@/lib/climate";
-import { latLonToVec3, spherePath } from "@/lib/geo";
+import { formatKa } from "@/lib/format";
+import { latLonToVec3, routePath, vec3ToLatLon } from "@/lib/geo";
+import {
+  ATMO_FRAG,
+  ATMO_VERT,
+  GLOBE_FRAG,
+  GLOBE_VERT,
+  MAX_REGIONS,
+  ROUTE_FRAG,
+  ROUTE_VERT,
+  SITE_FRAG,
+  SITE_VERT,
+  WALKER_FRAG,
+  WALKER_VERT,
+} from "@/lib/globe/shaders";
 import { taxonGlow } from "@/lib/palette";
+import { stretch, type RegionField } from "@/lib/regions";
+import { kaToX } from "@/lib/timeScale";
 import { timeStore } from "@/lib/timeStore";
 
 const taxonById = Object.fromEntries(taxa.map((t) => [t.id, t]));
+const APE_TINT = "#e9e0c8";
 
-const ARC_VERT = /* glsl */ `
-  varying vec2 vUv;
-  attribute float aSea;
-  varying float vSea;
-  void main() {
-    vUv = uv;
-    vSea = aSea;
-    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-  }
-`;
-const ARC_FRAG = /* glsl */ `
-  uniform vec3 uColor;
-  uniform float uProgress;
-  uniform float uOpacity;
-  uniform float uTime;
-  uniform float uLen;
-  varying vec2 vUv;
-  varying float vSea;
-  void main() {
-    if (vUv.x > uProgress) discard;
-    // Water crossings are drawn dashed.
-    if (vSea > 0.5 && fract(vUv.x * uLen * 0.9) > 0.55) discard;
-    float flow = 0.72 + 0.28 * sin(vUv.x * uLen * 0.6 - uTime * 3.0);
-    float head = smoothstep(0.12, 0.0, uProgress - vUv.x) * step(uProgress, 0.999);
-    vec3 col = mix(uColor, vec3(1.0), head * 0.7);
-    gl_FragColor = vec4(col, uOpacity * (flow + head));
-  }
-`;
+/** A colour as plain display-space numbers; the shaders do no conversion. */
+function rgb(hex: string): [number, number, number] {
+  const n = parseInt(hex.slice(1), 16);
+  return [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255];
+}
+const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
+const smooth = (a: number, b: number, v: number) => {
+  const t = clamp01((v - a) / (b - a));
+  return t * t * (3 - 2 * t);
+};
 
-const GLOBE_VERT = /* glsl */ `
-  varying vec2 vUv;
-  varying vec3 vNormal;
-  void main() {
-    vUv = uv;
-    vNormal = normalize(normalMatrix * normal);
-    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-  }
-`;
-const GLOBE_FRAG = /* glsl */ `
-  uniform sampler2D uMap;
-  uniform sampler2D uShelf;
-  uniform float uDrop;
-  uniform float uHasShelf;
-  uniform sampler2D uIce;
-  uniform float uIceF;
-  uniform sampler2D uRange;
-  varying vec2 vUv;
-  varying vec3 vNormal;
-  void main() {
-    vec3 base = texture2D(uMap, vUv).rgb;
-    // Sea floor shallower than the current fall in sea level becomes land.
-    float shallow = texture2D(uShelf, vUv).r;
-    float cut = 1.0 - uDrop / 140.0;
-    float exposed = smoothstep(cut, cut + 0.035, shallow) * step(1.0, uDrop) * uHasShelf;
-    // Texture values arrive in linear light: ocean green is near 0.05, land above 0.2.
-    float isLand = smoothstep(0.09, 0.15, base.g);
-    base = mix(base, vec3(0.3, 0.52, 0.3), exposed * (1.0 - isLand));
-    // Known ranges: a tint over land, brighter toward its rim.
-    vec3 range = texture2D(uRange, vUv).rgb;
-    float rAmt = max(range.r, max(range.g, range.b));
-    float onLand = max(isLand, exposed);
-    base = mix(base, range / max(rAmt, 0.001), min(1.0, rAmt * 1.5) * 0.46 * onLand);
-    // Ice sheets grow out from their centres as sea level falls.
-    float iceCut = 1.0 - 0.5 * uIceF;
-    float ice = smoothstep(iceCut, iceCut + 0.05, texture2D(uIce, vUv).r) * step(0.01, uIceF);
-    base = mix(base, vec3(0.74, 0.86, 0.9), ice * 0.94);
-    float light = max(dot(vNormal, normalize(vec3(-0.45, 0.55, 0.7))), 0.0);
-    float shade = mix(0.5, 1.12, pow(light, 0.85));
-    float rim = pow(1.0 - max(vNormal.z, 0.0), 3.0);
-    vec3 col = base * shade + vec3(0.35, 0.95, 0.68) * rim * 0.22;
-    gl_FragColor = vec4(col, 1.0);
-    #include <colorspace_fragment>
-  }
-`;
-const ATMO_FRAG = /* glsl */ `
-  varying vec3 vNormal;
-  void main() {
-    float i = pow(max(0.62 - dot(vNormal, vec3(0.0, 0.0, 1.0)), 0.0), 4.0);
-    gl_FragColor = vec4(0.3, 0.85, 0.6, 1.0) * i * 0.9;
-  }
-`;
+function loadTexture(url: string, opts: { mips?: boolean; aniso?: number }): Promise<THREE.Texture> {
+  return new Promise((resolve, reject) => {
+    new THREE.TextureLoader().load(
+      url,
+      (t) => {
+        t.colorSpace = THREE.NoColorSpace;
+        t.wrapS = THREE.RepeatWrapping;
+        t.generateMipmaps = !!opts.mips;
+        t.minFilter = opts.mips ? THREE.LinearMipmapLinearFilter : THREE.LinearFilter;
+        t.anisotropy = opts.aniso ?? 1;
+        resolve(t);
+      },
+      undefined,
+      reject,
+    );
+  });
+}
 
-function dotTexture(ring = false): THREE.Texture {
+async function pixels(url: string): Promise<ImageData> {
+  const blob = await (await fetch(url)).blob();
+  const bmp = await createImageBitmap(blob, { colorSpaceConversion: "none", premultiplyAlpha: "none" });
   const c = document.createElement("canvas");
-  c.width = c.height = 64;
-  const g = c.getContext("2d")!;
-  if (ring) {
-    g.strokeStyle = "#fff";
-    g.lineWidth = 3;
-    g.beginPath();
-    g.arc(32, 32, 27, 0, Math.PI * 2);
-    g.stroke();
-  } else {
-    const grad = g.createRadialGradient(32, 32, 0, 32, 32, 32);
-    grad.addColorStop(0, "rgba(255,255,255,1)");
-    grad.addColorStop(0.32, "rgba(255,255,255,1)");
-    grad.addColorStop(0.42, "rgba(255,255,255,0.35)");
-    grad.addColorStop(1, "rgba(255,255,255,0)");
-    g.fillStyle = grad;
-    g.fillRect(0, 0, 64, 64);
-  }
-  const t = new THREE.CanvasTexture(c);
-  t.colorSpace = THREE.SRGBColorSpace;
+  c.width = bmp.width;
+  c.height = bmp.height;
+  const g = c.getContext("2d", { willReadFrequently: true })!;
+  g.drawImage(bmp, 0, 0);
+  bmp.close();
+  return g.getImageData(0, 0, c.width, c.height);
+}
+
+/** Cuts the sheet of ice maps into the layers of one array texture. */
+function iceArray(img: ImageData): THREE.DataArrayTexture {
+  const [w, h] = ICE_TILE_SIZE;
+  const out = new Uint8Array(w * h * ICE_TILES.length);
+  ICE_TILES.forEach((_, i) => {
+    const x0 = (i % ICE_SHEET_COLS) * w;
+    const y0 = Math.floor(i / ICE_SHEET_COLS) * h;
+    for (let y = 0; y < h; y++)
+      for (let x = 0; x < w; x++)
+        // Array textures count rows from the bottom.
+        out[(i * h + (h - 1 - y)) * w + x] = img.data[((y0 + y) * img.width + x0 + x) * 4];
+  });
+  const t = new THREE.DataArrayTexture(out, w, h, ICE_TILES.length);
+  t.format = THREE.RedFormat;
+  t.minFilter = t.magFilter = THREE.LinearFilter;
+  t.wrapS = THREE.RepeatWrapping;
+  t.unpackAlignment = 1;
+  t.needsUpdate = true;
   return t;
 }
 
-async function earthTexture(size: number): Promise<THREE.Texture> {
-  const res = await fetch("/geo/land-50m.json");
-  const topo = (await res.json()) as Topology;
-  const land = feature(topo, topo.objects.land);
-  const w = size;
-  const h = size / 2;
-  const canvas = document.createElement("canvas");
-  canvas.width = w;
-  canvas.height = h;
-  const ctx = canvas.getContext("2d")!;
-  const projection = geoEquirectangular()
-    .translate([w / 2, h / 2])
-    .scale(w / (2 * Math.PI));
-  const path = geoPath(projection, ctx);
-
-  const ocean = ctx.createLinearGradient(0, 0, 0, h);
-  ocean.addColorStop(0, "#0d4a3a");
-  ocean.addColorStop(0.5, "#0a3d30");
-  ocean.addColorStop(1, "#0d4a3a");
-  ctx.fillStyle = ocean;
-  ctx.fillRect(0, 0, w, h);
-
-  ctx.beginPath();
-  path(geoGraticule10());
-  ctx.strokeStyle = "rgba(190, 255, 225, 0.07)";
-  ctx.lineWidth = w / 2600;
-  ctx.stroke();
-
-  // Soft shelf glow around the coasts, then the land itself.
-  ctx.beginPath();
-  path(land);
-  ctx.shadowColor = "rgba(90, 230, 170, 0.5)";
-  ctx.shadowBlur = w / 160;
-  ctx.fillStyle = "#22805a";
-  ctx.fill();
-  ctx.shadowBlur = 0;
-  const landFill = ctx.createLinearGradient(0, 0, 0, h);
-  landFill.addColorStop(0, "#3f9f78");
-  landFill.addColorStop(0.5, "#22805a");
-  landFill.addColorStop(1, "#3c9a74");
-  ctx.fillStyle = landFill;
-  ctx.fill();
-  // Greenland and Antarctica keep their ice whatever the sea level.
-  ctx.save();
-  ctx.beginPath();
-  PRESENT_ICE_CLIP.greenland.forEach(([lon, lat], i) => {
-    const [px, py] = [((lon + 180) / 360) * w, ((90 - lat) / 180) * h];
-    if (i) ctx.lineTo(px, py);
-    else ctx.moveTo(px, py);
-  });
-  ctx.closePath();
-  ctx.rect(0, ((90 - PRESENT_ICE_CLIP.antarcticaLat) / 180) * h, w, h);
-  ctx.clip();
-  ctx.beginPath();
-  path(land);
-  ctx.fillStyle = "#c9e4e6";
-  ctx.fill();
-  ctx.restore();
-
-  ctx.beginPath();
-  path(land);
-  ctx.strokeStyle = "rgba(205, 255, 230, 0.55)";
-  ctx.lineWidth = w / 3200;
-  ctx.stroke();
-
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = 8;
-  return tex;
+function regionArray(f: RegionField, layers: number): THREE.DataArrayTexture {
+  const { width: w, height: h, data } = f;
+  const out = new Uint8Array(data.length);
+  const row = w * 4;
+  for (let l = 0; l < layers; l++)
+    for (let y = 0; y < h; y++) {
+      const src = (l * h + y) * row;
+      out.set(data.subarray(src, src + row), (l * h + (h - 1 - y)) * row);
+    }
+  const t = new THREE.DataArrayTexture(out, w, h, layers);
+  t.minFilter = t.magFilter = THREE.LinearFilter;
+  t.wrapS = THREE.RepeatWrapping;
+  t.needsUpdate = true;
+  return t;
 }
 
-/**
- * A soft mask of the glacial ice sheets: each sheet is filled, blurred, and
- * combined by maximum, so the value is 0.5 at the full-glacial edge and rises
- * toward each sheet's centre. The shader thresholds it by how much ice to show.
- */
-function iceTexture(): THREE.Texture {
-  const W = 720;
-  const H = 360;
-  const c = document.createElement("canvas");
-  c.width = W;
-  c.height = H;
-  const g = c.getContext("2d", { willReadFrequently: true })!;
-  const acc = new Float32Array(W * H);
-  const buf = new Float32Array(W * H);
-  const tmp = new Float32Array(W * H);
-  const R = 6; // half-width of one box pass, in cells of half a degree
-  const blurH = (src: Float32Array, dst: Float32Array) => {
-    for (let y = 0; y < H; y++) {
-      const row = y * W;
-      let sum = 0;
-      for (let k = -R; k <= R; k++) sum += src[row + ((k + W) % W)];
-      for (let x = 0; x < W; x++) {
-        dst[row + x] = sum / (2 * R + 1);
-        sum += src[row + ((x + R + 1) % W)] - src[row + ((x - R + W) % W)];
-      }
-    }
-  };
-  const blurV = (src: Float32Array, dst: Float32Array) => {
-    for (let x = 0; x < W; x++) {
-      let sum = 0;
-      const at = (y: number) => src[Math.min(H - 1, Math.max(0, y)) * W + x];
-      for (let k = -R; k <= R; k++) sum += at(k);
-      for (let y = 0; y < H; y++) {
-        dst[y * W + x] = sum / (2 * R + 1);
-        sum += at(y + R + 1) - at(y - R);
-      }
-    }
-  };
-  for (const sheet of ICE_SHEETS) {
-    g.clearRect(0, 0, W, H);
-    g.fillStyle = "#fff";
-    g.beginPath();
-    sheet.ring.forEach(([lon, lat], i) => {
-      const px = ((lon + 180) / 360) * W;
-      const py = ((90 - lat) / 180) * H;
-      if (i) g.lineTo(px, py);
-      else g.moveTo(px, py);
-    });
-    g.closePath();
-    g.fill();
-    const px = g.getImageData(0, 0, W, H).data;
-    for (let i = 0; i < W * H; i++) buf[i] = px[i * 4 + 3] / 255;
-    for (let pass = 0; pass < 2; pass++) {
-      blurH(buf, tmp);
-      blurV(tmp, buf);
-    }
-    for (let i = 0; i < W * H; i++) acc[i] = Math.max(acc[i], buf[i]);
-  }
-  const img = g.createImageData(W, H);
-  for (let i = 0; i < W * H; i++) {
-    const v = Math.round(acc[i] * 255);
-    img.data[i * 4] = img.data[i * 4 + 1] = img.data[i * 4 + 2] = v;
-    img.data[i * 4 + 3] = 255;
-  }
-  g.putImageData(img, 0, 0);
-  const tex = new THREE.CanvasTexture(c);
-  tex.colorSpace = THREE.NoColorSpace;
-  return tex;
+export interface GlobeApi {
+  zoomBy: (factor: number) => void;
+  recenter: () => void;
 }
 
 export interface GlobeProps {
   /** Emphasise one taxon; others dim. */
   highlight: string | null;
-  /** [lat, lon] the camera should drift toward. */
-  focus: [number, number];
+  /** The globe is centred on this element and sized to it, but may draw past its edges. */
+  anchor: RefObject<HTMLElement | null>;
+  apiRef?: RefObject<GlobeApi | null>;
+  showRegions: boolean;
+  showRoutes: boolean;
   onPickTaxon: (id: string) => void;
 }
 
-export default function Globe({ highlight, focus, onPickTaxon }: GlobeProps) {
+export default function Globe({ highlight, anchor, apiRef, showRegions, showRoutes, onPickTaxon }: GlobeProps) {
   const mount = useRef<HTMLDivElement>(null);
   const labelLayer = useRef<HTMLDivElement>(null);
-  const highlightRef = useRef(highlight);
-  const flyTo = useRef<THREE.Vector3 | null>(null);
-  const pickRef = useRef(onPickTaxon);
+  const tip = useRef<HTMLDivElement>(null);
+  const live = useRef({ highlight, onPickTaxon, showRegions, showRoutes });
   const [ready, setReady] = useState(false);
   const [failed, setFailed] = useState(false);
 
   useEffect(() => {
-    highlightRef.current = highlight;
-  }, [highlight]);
-  useEffect(() => {
-    pickRef.current = onPickTaxon;
-  }, [onPickTaxon]);
-  useEffect(() => {
-    flyTo.current = latLonToVec3(focus[0], focus[1]).normalize();
-  }, [focus]);
+    live.current = { highlight, onPickTaxon, showRegions, showRoutes };
+  }, [highlight, onPickTaxon, showRegions, showRoutes]);
 
   useEffect(() => {
     const el = mount.current;
     const layer = labelLayer.current;
-    if (!el || !layer) return;
+    const tipEl = tip.current;
+    if (!el || !layer || !tipEl) return;
 
     let renderer: THREE.WebGLRenderer;
     try {
-      renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+      renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: "high-performance" });
     } catch {
       // No WebGL: show the text fallback on the next tick.
       queueMicrotask(() => setFailed(true));
       return;
     }
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const small = window.innerWidth < 700;
+    let dpr = Math.min(window.devicePixelRatio, 2);
+    renderer.setPixelRatio(dpr);
     el.appendChild(renderer.domElement);
 
     const scene = new THREE.Scene();
-    const camera = new THREE.PerspectiveCamera(32, 1, 0.1, 50);
-    const DIST = 3.9;
-    camera.position.copy(latLonToVec3(8, 24).multiplyScalar(DIST));
+    const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 50);
+    const BASE = 4.1;
+    camera.position.copy(latLonToVec3(SHOTS[0].at[0], SHOTS[0].at[1] - 50).multiplyScalar(BASE * 1.25));
 
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.enablePan = false;
     controls.enableZoom = false;
     controls.enableDamping = true;
     controls.dampingFactor = 0.08;
-    controls.rotateSpeed = 0.55;
-    controls.minPolarAngle = 0.25;
-    controls.maxPolarAngle = Math.PI - 0.25;
-    controls.addEventListener("start", () => {
-      flyTo.current = null;
-    });
+    controls.minPolarAngle = 0.2;
+    controls.maxPolarAngle = Math.PI - 0.2;
+    // Let a vertical swipe scroll the page on touch screens.
+    renderer.domElement.style.touchAction = "pan-y";
 
+    // ---------------------------------------------------------------- globe
+    const blank = new THREE.DataArrayTexture(new Uint8Array(4), 1, 1, 1);
+    blank.needsUpdate = true;
     const globeMat = new THREE.ShaderMaterial({
       uniforms: {
-        uMap: { value: null },
-        uShelf: { value: null },
+        uLand: { value: null },
+        uHeight: { value: null },
+        uShore: { value: null },
+        uIce: { value: null },
+        uIceState: { value: new THREE.Vector4(PRESENT_ICE, PRESENT_ICE, 0, 0) },
+        uGreenland: { value: 0 },
+        uPresentIce: { value: PRESENT_ICE },
         uDrop: { value: 0 },
-        uHasShelf: { value: 0 },
-        uIce: { value: iceTexture() },
-        uIceF: { value: 0 },
-        uRange: { value: null },
+        uCold: { value: 0 },
+        uTime: { value: 0 },
+        uHasRegions: { value: 0 },
+        uRegion: { value: blank },
+        uCount: { value: 0 },
+        uInfo: { value: Array.from({ length: MAX_REGIONS }, () => new THREE.Vector4()) },
+        uTint: { value: Array.from({ length: MAX_REGIONS }, () => new THREE.Vector3()) },
+        uSpan: { value: new Float32Array(MAX_REGIONS) },
       },
       vertexShader: GLOBE_VERT,
       fragmentShader: GLOBE_FRAG,
     });
-    const globe = new THREE.Mesh(new THREE.SphereGeometry(1, 96, 64), globeMat);
+    const globe = new THREE.Mesh(new THREE.SphereGeometry(1, 160, 112), globeMat);
     globe.visible = false;
     scene.add(globe);
-
     const atmo = new THREE.Mesh(
-      new THREE.SphereGeometry(1.16, 64, 48),
+      new THREE.SphereGeometry(1.17, 96, 64),
       new THREE.ShaderMaterial({
-        vertexShader: GLOBE_VERT,
+        vertexShader: ATMO_VERT,
         fragmentShader: ATMO_FRAG,
         side: THREE.BackSide,
-        blending: THREE.AdditiveBlending,
+        blending: THREE.CustomBlending,
+        blendSrc: THREE.OneFactor,
+        blendDst: THREE.OneMinusSrcAlphaFactor,
         transparent: true,
         depthWrite: false,
       }),
@@ -356,309 +218,621 @@ export default function Globe({ highlight, focus, onPickTaxon }: GlobeProps) {
     scene.add(atmo);
 
     let disposed = false;
-    earthTexture(window.innerWidth < 700 ? 2048 : 4096)
-      .then((tex) => {
+    const owned: THREE.Texture[] = [blank];
+    const keep = <T extends THREE.Texture>(t: T) => {
+      if (disposed) t.dispose();
+      else owned.push(t);
+      return t;
+    };
+    Promise.all([
+      loadTexture(small ? "/geo/land-sm.webp" : "/geo/land.webp", { mips: true, aniso: 8 }),
+      loadTexture("/geo/height.webp", { mips: true }),
+      loadTexture("/geo/shore.png", { mips: true, aniso: 4 }),
+      pixels("/geo/ice.png"),
+    ])
+      .then(([land, height, shore, ice]) => {
         if (disposed) return;
-        globeMat.uniforms.uMap.value = tex;
+        globeMat.uniforms.uLand.value = keep(land);
+        globeMat.uniforms.uHeight.value = keep(height);
+        globeMat.uniforms.uShore.value = keep(shore);
+        globeMat.uniforms.uIce.value = keep(iceArray(ice));
         globe.visible = true;
         setReady(true);
       })
-      .catch(() => setFailed(true));
-
-    // Depth of the shallow sea floor, used to redraw coasts as sea level falls.
-    const shelfTex = new THREE.TextureLoader().load("/geo/shelf.png", () => {
-      globeMat.uniforms.uHasShelf.value = 1;
-    });
-    shelfTex.colorSpace = THREE.NoColorSpace;
-    shelfTex.generateMipmaps = false;
-    shelfTex.minFilter = THREE.LinearFilter;
-    globeMat.uniforms.uShelf.value = shelfTex;
-
-    // Known ranges, painted into a small map whenever they change.
-    const RW = 1024;
-    const RH = 512;
-    const rangeCanvas = document.createElement("canvas");
-    rangeCanvas.width = RW;
-    rangeCanvas.height = RH;
-    const rctx = rangeCanvas.getContext("2d")!;
-    const rangeTex = new THREE.CanvasTexture(rangeCanvas);
-    rangeTex.colorSpace = THREE.SRGBColorSpace;
-    globeMat.uniforms.uRange.value = rangeTex;
-    const patchRgb = RANGE_PATCHES.map((p) => {
-      const c = new THREE.Color(p.taxonId === APE_ANCESTOR ? "#e9e4d4" : taxonGlow(p.taxonId));
-      return [Math.round(c.r * 255), Math.round(c.g * 255), Math.round(c.b * 255)];
-    });
-    let rangeKey = "";
-    const paintRanges = (ka: number, hl: string | null) => {
-      const states = RANGE_PATCHES.map((p) => {
-        const st = patchState(p, ka);
-        const dim = hl && hl !== p.taxonId ? 0.25 : 1;
-        return [Math.round(st.strength * dim * 24), Math.round(st.grow * 16)];
+      .catch(() => {
+        if (!disposed) setFailed(true);
       });
-      const key = states.map((v) => v[0] * 32 + v[1]).join(",");
-      if (key === rangeKey) return;
-      rangeKey = key;
-      rctx.globalCompositeOperation = "source-over";
-      rctx.fillStyle = "#000";
-      rctx.fillRect(0, 0, RW, RH);
-      rctx.globalCompositeOperation = "lighten";
-      RANGE_PATCHES.forEach((p, i) => {
-        const [s24, g16] = states[i];
-        if (!s24) return;
-        const a = s24 / 24;
-        const rad = (p.r * (0.4 + (0.6 * g16) / 16) * RH) / 180;
-        const stretch = 1 / Math.max(0.3, Math.cos((p.lat * Math.PI) / 180));
-        const y = ((90 - p.lat) / 180) * RH;
-        const x = ((p.lon + 180) / 360) * RW;
-        const [r, g, b] = patchRgb[i];
-        const col = (k: number) => `rgb(${Math.round(r * a * k)},${Math.round(g * a * k)},${Math.round(b * a * k)})`;
-        for (const dx of x - rad * stretch < 0 ? [0, RW] : x + rad * stretch > RW ? [0, -RW] : [0]) {
-          rctx.save();
-          rctx.translate(x + dx, y);
-          rctx.scale(stretch, 1);
-          const grad = rctx.createRadialGradient(0, 0, 0, 0, 0, rad);
-          grad.addColorStop(0, col(1));
-          grad.addColorStop(0.55, col(1));
-          grad.addColorStop(0.8, col(0.45));
-          grad.addColorStop(1, "rgb(0,0,0)");
-          rctx.fillStyle = grad;
-          rctx.beginPath();
-          rctx.arc(0, 0, rad, 0, Math.PI * 2);
-          rctx.fill();
-          rctx.restore();
-        }
-      });
-      rangeTex.needsUpdate = true;
+
+    // -------------------------------------------------------------- regions
+    const layers = regionLayers();
+    const spans = layers.map((l) => ({ ...stretch(l), x1: kaToX(l.end, 1), end: l.end, start: l.start }));
+    const tints = layers.map((l) => rgb(l.taxonId === APE_ANCESTOR ? APE_TINT : taxonGlow(l.taxonId)));
+    let field: RegionField | null = null;
+    let regionsAt = 0;
+    const worker = new Worker(new URL("../lib/regions.worker.ts", import.meta.url));
+    worker.onmessage = (e: MessageEvent<RegionField>) => {
+      worker.terminate();
+      if (disposed) return;
+      field = e.data;
+      globeMat.uniforms.uRegion.value = keep(regionArray(field, layers.length));
+      regionsAt = performance.now();
     };
+    pixels("/geo/terrain-cost.png")
+      .then((img) => {
+        if (disposed) return;
+        worker.postMessage({
+          layers,
+          terrain: img.data,
+          tw: img.width,
+          th: img.height,
+          width: small ? 512 : 720,
+          height: small ? 256 : 360,
+        });
+      })
+      .catch(() => worker.terminate());
 
-    // Routes
-    const dot = dotTexture();
-    const ring = dotTexture(true);
-    const arcs = migrations.map((m) => {
-      const { points: pts, sea } = spherePath(m.path, 1.012, m.sea);
-      const curve = new THREE.CatmullRomCurve3(pts);
-      const segs = pts.length - 1;
-      const color = new THREE.Color(taxonGlow(m.taxonId));
+    // --------------------------------------------------------------- routes
+    const res = new THREE.Vector2(1, 1);
+    const routes = migrations.map((m) => {
+      const path = routePath(m.path, m.sea);
+      const n = path.points.length;
+      const pos = new Float32Array(n * 6);
+      const prev = new Float32Array(n * 6);
+      const next = new Float32Array(n * 6);
+      const side = new Float32Array(n * 2);
+      const km = new Float32Array(n * 2);
+      const sea = new Float32Array(n * 2);
+      const idx: number[] = [];
+      const R = 1.0045;
+      for (let i = 0; i < n; i++) {
+        const p = path.points[i];
+        const a = path.points[Math.max(0, i - 1)];
+        const b = path.points[Math.min(n - 1, i + 1)];
+        for (let s = 0; s < 2; s++) {
+          const o = (i * 2 + s) * 3;
+          pos.set([p.x * R, p.y * R, p.z * R], o);
+          prev.set([a.x * R, a.y * R, a.z * R], o);
+          next.set([b.x * R, b.y * R, b.z * R], o);
+          side[i * 2 + s] = s ? 1 : -1;
+          km[i * 2 + s] = path.km[i];
+          sea[i * 2 + s] = path.sea[i];
+        }
+        if (i < n - 1) idx.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2);
+      }
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+      geo.setAttribute("aPrev", new THREE.BufferAttribute(prev, 3));
+      geo.setAttribute("aNext", new THREE.BufferAttribute(next, 3));
+      geo.setAttribute("aSide", new THREE.BufferAttribute(side, 1));
+      geo.setAttribute("aKm", new THREE.BufferAttribute(km, 1));
+      geo.setAttribute("aSea", new THREE.BufferAttribute(sea, 1));
+      geo.setIndex(idx);
+      const color = rgb(taxonGlow(m.taxonId));
+      const firm = m.status === "settled" || m.status === "strong";
       const mat = new THREE.ShaderMaterial({
         uniforms: {
-          uColor: { value: color },
-          uProgress: { value: 0 },
+          uRes: { value: res },
+          uColor: { value: new THREE.Vector3(...color) },
+          uHead: { value: 0 },
+          uLen: { value: path.length },
           uOpacity: { value: 1 },
           uTime: { value: 0 },
-          uLen: { value: segs },
+          uHalf: { value: 10 },
+          uCore: { value: 1.6 },
+          uLive: { value: 0 },
+          uArrow: { value: 11 },
+          uKmPx: { value: 21 },
+          uHalo: { value: firm ? 0.3 : 0.44 },
         },
-        vertexShader: ARC_VERT,
-        fragmentShader: ARC_FRAG,
+        vertexShader: ROUTE_VERT,
+        fragmentShader: ROUTE_FRAG,
         transparent: true,
         depthWrite: false,
+        side: THREE.DoubleSide,
       });
-      const geo = new THREE.TubeGeometry(curve, segs, 0.0075, 6, false);
-      const uvs = geo.getAttribute("uv");
-      const seaAttr = new Float32Array(uvs.count);
-      for (let i = 0; i < uvs.count; i++) {
-        const u = uvs.getX(i);
-        seaAttr[i] = sea.some(([a, b]) => u >= a && u <= b) ? 1 : 0;
-      }
-      geo.setAttribute("aSea", new THREE.BufferAttribute(seaAttr, 1));
       const mesh = new THREE.Mesh(geo, mat);
+      mesh.frustumCulled = false;
+      mesh.renderOrder = 2;
       scene.add(mesh);
-      const head = new THREE.Sprite(
-        new THREE.SpriteMaterial({
-          map: dot,
-          color,
-          transparent: true,
-          depthWrite: false,
-          blending: THREE.AdditiveBlending,
-        }),
-      );
-      head.scale.setScalar(0.09);
-      scene.add(head);
-      return { m, curve, mat, mesh, head };
+      const end = taxonById[m.taxonId]?.rangeEndKa ?? 0;
+      return { m, path, mesh, mat, color, firm, x0: kaToX(m.startKa, 1), x1: kaToX(m.endKa, 1), xGone: kaToX(end, 1), end };
     });
 
-    // Sites
-    const siteObjs = sites.map((s) => {
-      const pos = latLonToVec3(s.lat, s.lon, 1.014);
-      const sprite = new THREE.Sprite(
-        new THREE.SpriteMaterial({ map: dot, transparent: true, depthWrite: false }),
-      );
-      sprite.position.copy(pos);
-      scene.add(sprite);
-      const pulse = new THREE.Sprite(
-        new THREE.SpriteMaterial({ map: ring, transparent: true, depthWrite: false }),
-      );
-      pulse.position.copy(pos);
-      scene.add(pulse);
-      const label = document.createElement("button");
-      label.type = "button";
-      label.className = "globe-label";
-      label.textContent = s.name;
-      layer.appendChild(label);
-      const obj = { s, pos, sprite, pulse, label, taxonId: s.taxonIds[0] };
-      label.addEventListener("click", () => pickRef.current(obj.taxonId));
-      return obj;
+    // Travellers: a few dozen points per moving route, laid out afresh each frame.
+    const PER = 30;
+    const MAXW = PER * 6;
+    const wPos = new THREE.BufferAttribute(new Float32Array(MAXW * 3), 3);
+    const wCol = new THREE.BufferAttribute(new Float32Array(MAXW * 3), 3);
+    const wSize = new THREE.BufferAttribute(new Float32Array(MAXW), 1);
+    const wAlpha = new THREE.BufferAttribute(new Float32Array(MAXW), 1);
+    const wGeo = new THREE.BufferGeometry();
+    wGeo.setAttribute("position", wPos);
+    wGeo.setAttribute("color", wCol);
+    wGeo.setAttribute("aSize", wSize);
+    wGeo.setAttribute("aAlpha", wAlpha);
+    const wMat = new THREE.ShaderMaterial({
+      uniforms: { uDpr: { value: dpr } },
+      vertexShader: WALKER_VERT,
+      fragmentShader: WALKER_FRAG,
+      transparent: true,
+      depthWrite: false,
     });
+    const walkers = new THREE.Points(wGeo, wMat);
+    walkers.frustumCulled = false;
+    walkers.renderOrder = 3;
+    scene.add(walkers);
 
+    // ------------------------------------------------------ sites and finds
+    interface Spot {
+      name: string;
+      taxonIds: string[];
+      from: number;
+      to: number;
+      pos: THREE.Vector3;
+      major: boolean;
+      label: HTMLButtonElement | null;
+      taxonId: string;
+      x0: number;
+      shown: boolean;
+    }
+    const spots: Spot[] = [
+      ...FINDS.map((f): Spot => ({
+        name: f.name, taxonIds: [f.taxonId], from: f.from, to: f.to, pos: latLonToVec3(f.lat, f.lon, 1.006),
+        major: false, label: null, taxonId: f.taxonId, x0: kaToX(f.from, 1), shown: false,
+      })),
+      ...sites.map((s): Spot => {
+        const label = document.createElement("button");
+        label.type = "button";
+        label.className = "globe-label";
+        label.textContent = s.name;
+        layer.appendChild(label);
+        const spot: Spot = {
+          name: s.name, taxonIds: s.taxonIds, from: s.ka[0], to: s.ka[1], pos: latLonToVec3(s.lat, s.lon, 1.007),
+          major: true, label, taxonId: s.taxonIds[0], x0: kaToX(s.ka[0], 1), shown: false,
+        };
+        label.addEventListener("click", () => live.current.onPickTaxon(spot.taxonId));
+        return spot;
+      }),
+    ];
+    const ns = spots.length;
+    const sCol = new THREE.BufferAttribute(new Float32Array(ns * 3), 3);
+    const sSize = new THREE.BufferAttribute(new Float32Array(ns), 1);
+    const sAlpha = new THREE.BufferAttribute(new Float32Array(ns), 1);
+    const sRing = new THREE.BufferAttribute(new Float32Array(ns), 1);
+    const sGeo = new THREE.BufferGeometry();
+    sGeo.setAttribute("position", new THREE.BufferAttribute(new Float32Array(spots.flatMap((s) => s.pos.toArray())), 3));
+    sGeo.setAttribute("color", sCol);
+    sGeo.setAttribute("aSize", sSize);
+    sGeo.setAttribute("aAlpha", sAlpha);
+    sGeo.setAttribute("aRing", sRing);
+    sGeo.setAttribute("aPhase", new THREE.BufferAttribute(new Float32Array(spots.map((_, i) => (i * 0.618) % 1)), 1));
+    const sMat = new THREE.ShaderMaterial({
+      uniforms: { uTime: { value: 0 }, uDpr: { value: dpr } },
+      vertexShader: SITE_VERT,
+      fragmentShader: SITE_FRAG,
+      transparent: true,
+      depthWrite: false,
+    });
+    const sitePoints = new THREE.Points(sGeo, sMat);
+    sitePoints.frustumCulled = false;
+    sitePoints.renderOrder = 4;
+    scene.add(sitePoints);
+
+    // --------------------------------------------------------------- layout
+    let W = 1;
+    let H = 1;
+    let kmPx = 21;
+    let globeRadius = 300;
+    let bottomEdge = 1e4;
+    let leftEdge = 0; // labels stay clear of the text column
     const resize = () => {
-      const w = el.clientWidth;
-      const h = el.clientHeight;
-      if (!w || !h) return;
-      renderer.setSize(w, h);
-      camera.aspect = w / h;
-      // Keep the whole sphere in view on narrow or short containers.
-      camera.fov = w / h < 1 ? 32 / Math.max(0.62, w / h) : 32;
+      const box = el.getBoundingClientRect();
+      if (!box.width || !box.height) return;
+      const a = (anchor.current ?? el).getBoundingClientRect();
+      W = box.width;
+      H = box.height;
+      renderer.setSize(W, H);
+      renderer.getDrawingBufferSize(res);
+      res.divideScalar(dpr);
+      const radius = Math.min(a.width, a.height) * 0.47;
+      globeRadius = radius;
+      bottomEdge = a.bottom - box.top - 56;
+      // Choose the field of view that gives the globe this radius at the base distance.
+      const tanFov = ((H / 2) * Math.tan(Math.asin(1 / BASE))) / radius;
+      camera.aspect = W / H;
+      camera.fov = (2 * Math.atan(tanFov) * 180) / Math.PI;
+      const cx = a.left - box.left + a.width / 2;
+      const cy = a.top - box.top + a.height / 2;
+      camera.setViewOffset(W, H, W / 2 - cx, H / 2 - cy, W, H);
       camera.updateProjectionMatrix();
+      controls.rotateSpeed = Math.min(1.1, (0.62 * H) / (radius * 2.6));
+      leftEdge = a.left - box.left > 80 ? a.left - box.left - 20 : 0;
     };
     const ro = new ResizeObserver(resize);
     ro.observe(el);
+    if (anchor.current) ro.observe(anchor.current);
     resize();
 
+    // --------------------------------------------------------------- camera
+    let shot = -1;
+    let userZoom = 1;
+    let holdUntil = 0; // the visitor has the globe until this moment
+    let dragging = false;
+    let speed = 0;
+    let dist = BASE * 1.25;
+    const target = new THREE.Vector3();
+    let flying = true;
+    controls.addEventListener("start", () => {
+      dragging = true;
+      flying = false;
+      speed = 0;
+    });
+    controls.addEventListener("end", () => {
+      dragging = false;
+      holdUntil = performance.now() + 7000;
+    });
+    const zoomBy = (f: number) => {
+      userZoom = Math.min(2.6, Math.max(0.8, userZoom * f));
+    };
+    if (apiRef)
+      apiRef.current = {
+        zoomBy,
+        recenter: () => {
+          userZoom = 1;
+          holdUntil = 0;
+          flying = true;
+        },
+      };
+    const onWheel = (e: WheelEvent) => {
+      // Plain scrolling belongs to the page.
+      if (!e.ctrlKey && !e.metaKey) return;
+      e.preventDefault();
+      zoomBy(Math.exp(-e.deltaY * 0.004));
+    };
+    renderer.domElement.addEventListener("wheel", onWheel, { passive: false });
+
+    // ---------------------------------------------------------------- hover
+    const ray = new THREE.Raycaster();
+    const ndc = new THREE.Vector2();
+    const ball = new THREE.Sphere(new THREE.Vector3(), 1);
+    const hit = new THREE.Vector3();
+    const mouse = { x: 0, y: 0, over: false, down: [0, 0] as [number, number] };
+    const regionsAtPoint = (lat: number, lon: number, x: number, ka: number): string[] => {
+      if (!field || !live.current.showRegions) return [];
+      const px = Math.min(field.width - 1, Math.floor(((lon + 180) / 360) * field.width));
+      const py = Math.min(field.height - 1, Math.floor(((90 - lat) / 180) * field.height));
+      const out: string[] = [];
+      layers.forEach((l, i) => {
+        if (ka > l.start || ka < l.end) return;
+        const o = ((i * field!.height + py) * field!.width + px) * 4;
+        const d = field!.data;
+        const now = (x - spans[i].a) / spans[i].span;
+        if (d[o] > 44 && now > d[o + 1] / 255) out.push(l.taxonId);
+      });
+      return out;
+    };
+    /** What is under the pointer: a dated spot first, then regions. */
+    const probe = () => {
+      const ka = timeStore.ka;
+      ndc.set((mouse.x / W) * 2 - 1, -(mouse.y / H) * 2 + 1);
+      ray.setFromCamera(ndc, camera);
+      const on = ray.ray.intersectSphere(ball, hit);
+      if (!on) return null;
+      let best: Spot | null = null;
+      let bd = 13;
+      const v = new THREE.Vector3();
+      for (const s of spots) {
+        if (!s.shown || s.pos.dot(camera.position) < 0) continue;
+        v.copy(s.pos).project(camera);
+        const d = Math.hypot((v.x * 0.5 + 0.5) * W - mouse.x, (-v.y * 0.5 + 0.5) * H - mouse.y);
+        if (d < bd) {
+          bd = d;
+          best = s;
+        }
+      }
+      if (best) return { spot: best as Spot, taxa: [best.taxonId] };
+      const [lat, lon] = vec3ToLatLon(hit);
+      return { spot: null, taxa: regionsAtPoint(lat, lon, kaToX(ka, 1), ka) };
+    };
+    const onMove = (e: PointerEvent) => {
+      const r = el.getBoundingClientRect();
+      mouse.x = e.clientX - r.left;
+      mouse.y = e.clientY - r.top;
+      mouse.over = e.pointerType === "mouse";
+    };
+    const onLeave = () => {
+      mouse.over = false;
+    };
+    const onDown = (e: PointerEvent) => {
+      onMove(e);
+      mouse.down = [e.clientX, e.clientY];
+    };
+    const onUp = (e: PointerEvent) => {
+      if (Math.hypot(e.clientX - mouse.down[0], e.clientY - mouse.down[1]) > 5) return;
+      onMove(e);
+      const id = probe()?.taxa.find((t) => t !== APE_ANCESTOR);
+      if (id) live.current.onPickTaxon(id);
+    };
+    const canvas = renderer.domElement;
+    canvas.addEventListener("pointermove", onMove);
+    canvas.addEventListener("pointerleave", onLeave);
+    canvas.addEventListener("pointerdown", onDown);
+    canvas.addEventListener("pointerup", onUp);
+    let tipKey = "";
+    const drawTip = () => {
+      const got = mouse.over && !dragging ? probe() : null;
+      const key = got ? `${got.spot?.name ?? ""}|${got.taxa.join()}` : "";
+      canvas.style.cursor = dragging ? "grabbing" : got?.taxa.some((t) => t !== APE_ANCESTOR) ? "pointer" : "grab";
+      if (key !== tipKey) {
+        tipKey = key;
+        tipEl.replaceChildren();
+        if (got && (got.spot || got.taxa.length)) {
+          if (got.spot) {
+            const b = document.createElement("b");
+            b.textContent = got.spot.name;
+            const age = document.createElement("small");
+            age.textContent =
+              got.spot.to === 0 ? `from ${formatKa(got.spot.from)}` : `${formatKa(got.spot.from)} – ${formatKa(got.spot.to)}`;
+            tipEl.append(b, age);
+          }
+          for (const id of got.taxa) {
+            const row = document.createElement("span");
+            const dot = document.createElement("i");
+            dot.style.background = id === APE_ANCESTOR ? APE_TINT : taxonGlow(id);
+            row.append(dot, id === APE_ANCESTOR ? "African apes, our ancestors among them" : taxonById[id].name);
+            tipEl.append(row);
+          }
+          tipEl.style.opacity = "1";
+        } else tipEl.style.opacity = "0";
+      }
+      if (key) {
+        const flip = mouse.x > W - 230;
+        tipEl.style.transform = `translate(${mouse.x + (flip ? -14 : 16)}px, ${mouse.y + 14}px) translateX(${flip ? "-100%" : "0"})`;
+      }
+    };
+
+    // ---------------------------------------------------------------- frame
     const tmp = new THREE.Vector3();
     const camDir = new THREE.Vector3();
-    const clock = new THREE.Clock();
+    const across = new THREE.Vector3();
     let raf = 0;
-
-    // Skip rendering while the globe is scrolled out of view.
+    let lastNow = performance.now();
+    let time = 0;
+    let slow = 0;
+    let fast = 0;
     let onScreen = true;
     const io = new IntersectionObserver(([e]) => (onScreen = e.isIntersecting));
     io.observe(el);
 
-    const frame = () => {
-      raf = requestAnimationFrame(frame);
-      if (!onScreen) return;
-      const t = clock.getElapsedTime();
-      const ka = timeStore.ka;
-      const hl = highlightRef.current;
-      const drop = Math.max(0, -seaLevel(ka));
-      globeMat.uniforms.uDrop.value = drop;
-      globeMat.uniforms.uIceF.value = iceFraction(drop);
-      paintRanges(ka, hl);
-
-      if (flyTo.current) {
-        camDir.copy(camera.position).normalize();
-        const ang = camDir.angleTo(flyTo.current);
-        if (ang < 0.01) flyTo.current = null;
-        else {
-          camDir.lerp(flyTo.current, Math.min(1, 0.035 + 0.02 / ang)).normalize();
-          camera.position.copy(camDir.multiplyScalar(DIST));
+    const moveCamera = (now: number, dt: number, ka: number) => {
+      const next = shotIndexForKa(ka);
+      if (next !== shot) {
+        shot = next;
+        flying = true;
+      }
+      const s = SHOTS[shot];
+      const wantDist = BASE / (s.zoom * userZoom);
+      dist += (Math.max(1.55, wantDist) - dist) * (still ? 1 : 1 - Math.exp(-dt * 2.2));
+      camDir.copy(camera.position).normalize();
+      if (flying && !dragging && now > holdUntil) {
+        target.copy(latLonToVec3(s.at[0], s.at[1]));
+        const ang = camDir.angleTo(target);
+        if (ang < 0.004) {
+          flying = false;
+          speed = 0;
+        } else {
+          // Ease in, cruise, ease out.
+          speed += (Math.min(ang * 1.5, 1.25) - speed) * (1 - Math.exp(-dt * 3.2));
+          const step = still ? 1 : Math.min(1, (speed * dt) / ang);
+          across.crossVectors(camDir, target);
+          if (across.lengthSq() < 1e-8) across.set(0, 1, 0);
+          camDir.applyAxisAngle(across.normalize(), ang * step);
         }
       }
+      camera.position.copy(camDir).multiplyScalar(dist);
       controls.update();
       camDir.copy(camera.position).normalize();
+      // The middle of the globe is nearer than its outline, so it is drawn larger.
+      kmPx = (6371 * (dist - 1)) / (globeRadius * Math.sqrt(BASE * BASE - 1));
+    };
 
-      for (const a of arcs) {
-        const { m } = a;
-        const p = THREE.MathUtils.clamp(
-          (m.startKa - ka) / (m.startKa - m.endKa),
-          0,
-          1,
-        );
-        const taxon = taxonById[m.taxonId];
-        const gone = taxon && ka < taxon.rangeEndKa;
-        const dim = hl && hl !== m.taxonId;
-        const base = gone ? 0.22 : p >= 1 ? 0.7 : 1;
-        a.mesh.visible = p > 0;
-        a.mat.uniforms.uProgress.value = p;
-        a.mat.uniforms.uOpacity.value = dim ? base * 0.18 : base;
-        a.mat.uniforms.uTime.value = gone ? 0 : t;
-        const moving = p > 0 && p < 1;
-        a.head.visible = moving;
-        if (moving) {
-          a.curve.getPointAt(p, a.head.position);
-          a.head.position.multiplyScalar(1.006);
-          a.head.material.opacity = dim ? 0.2 : 0.95;
-          a.head.scale.setScalar(0.085 + 0.02 * Math.sin(t * 5));
+    const drawRegions = (ka: number, x: number, hl: string | null, now: number) => {
+      const u = globeMat.uniforms;
+      u.uHasRegions.value = field && live.current.showRegions ? 1 : 0;
+      if (!field) return;
+      const appear = still ? 1 : clamp01((now - regionsAt) / 900);
+      let n = 0;
+      for (let i = 0; i < layers.length && n < MAX_REGIONS; i++) {
+        const sp = spans[i];
+        if (x < sp.a) continue;
+        const gone = sp.end === 0 ? 1 : 1 - smooth(0, 0.022, x - sp.x1);
+        if (gone <= 0) continue;
+        const id = layers[i].taxonId;
+        const dim = hl && hl !== id ? 0.16 : 1;
+        u.uInfo.value[n].set(i, (x - sp.a) / sp.span, gone * dim * appear, id === APE_ANCESTOR ? -1 : hl === id ? 1.5 : 1);
+        u.uTint.value[n].set(...tints[i]);
+        u.uSpan.value[n] = sp.span;
+        n++;
+      }
+      u.uCount.value = n;
+    };
+
+    const drawRoutes = (x: number, hl: string | null) => {
+      let w = 0;
+      for (const r of routes) {
+        const raw = (x - r.x0) / Math.max(1e-6, r.x1 - r.x0);
+        const show = raw > 0 && live.current.showRoutes;
+        r.mesh.visible = show;
+        if (!show) continue;
+        const p = Math.min(1, raw);
+        const moving = p < 1;
+        const since = clamp01((x - r.x1) / 0.09);
+        const gone = r.end > 0 ? smooth(0, 0.03, x - r.xGone) : 0;
+        const dim = hl ? (hl === r.m.taxonId ? 1 : 0.14) : 1;
+        const u = r.mat.uniforms;
+        const base = moving ? 1 : 0.92 - 0.55 * since;
+        u.uOpacity.value = base * (1 - 0.72 * gone) * dim * (r.firm ? 1 : 0.86);
+        u.uHead.value = p * r.path.length;
+        u.uArrow.value = moving ? 13 : 11 - 3 * since;
+        u.uKmPx.value = kmPx;
+        u.uLive.value = moving ? 1 : Math.max(0, 1 - since * 6);
+        u.uTime.value = gone > 0.5 ? 0 : time;
+        u.uCore.value = moving ? 1.9 : 1.75 - 0.75 * since;
+        u.uHalf.value = moving ? 11 : 11 - 4 * since;
+        if (!moving || w + PER > MAXW || dim < 1) continue;
+        const pts = r.path.points;
+        const headAt = p * (pts.length - 1);
+        for (let k = 0; k < PER; k++) {
+          const seed = (k * 0.6180339) % 1;
+          const lane = ((k * 0.7548776) % 1) * 2 - 1;
+          // Each traveller walks the last stretch of road, over and over.
+          const s = (seed + time * (0.035 + 0.02 * ((k * 0.37) % 1))) % 1;
+          const reachKm = Math.min(2600, p * r.path.length);
+          const at = Math.max(0, headAt - (1 - s) * (reachKm / r.path.length) * (pts.length - 1));
+          const i0 = Math.min(pts.length - 2, Math.floor(at));
+          const q = pts[i0];
+          const q1 = pts[i0 + 1];
+          tmp.copy(q).lerp(q1, at - i0);
+          across.copy(q1).sub(q).cross(tmp).normalize();
+          const wander = lane * 0.017 + 0.004 * Math.sin(time * 1.3 + k * 2.1);
+          tmp.addScaledVector(across, wander).normalize().multiplyScalar(1.006);
+          wPos.setXYZ(w, tmp.x, tmp.y, tmp.z);
+          wCol.setXYZ(w, r.color[0], r.color[1], r.color[2]);
+          wSize.setX(w, 4.2 + 2.2 * seed);
+          wAlpha.setX(w, smooth(0, 0.25, s) * smooth(1, 0.94, s) * 0.95);
+          w++;
         }
       }
+      wGeo.setDrawRange(0, w);
+      wPos.needsUpdate = wCol.needsUpdate = wSize.needsUpdate = wAlpha.needsUpdate = true;
+    };
 
-      const w = el.clientWidth;
-      const h = el.clientHeight;
-      const placed: [number, number][] = [];
-      for (const o of siteObjs) {
-        const [from, to] = o.s.ka;
-        const seen = ka <= from;
-        const active = seen && ka >= to;
-        const alive = o.s.taxonIds.find((id) => {
+    const drawSites = (ka: number, x: number, hl: string | null) => {
+      const placed: [number, number, number][] = [];
+      for (let i = 0; i < ns; i++) {
+        const s = spots[i];
+        const seen = ka <= s.from;
+        const active = seen && ka >= s.to;
+        s.shown = active || (seen && s.major);
+        const alive = s.taxonIds.find((id) => {
           const tx = taxonById[id];
           return tx && ka <= tx.rangeStartKa && ka >= tx.rangeEndKa;
         });
-        o.taxonId = alive ?? o.s.taxonIds[0];
-        const dim = hl && !o.s.taxonIds.includes(hl);
-        o.sprite.visible = seen;
-        o.pulse.visible = active && !dim;
-        let showLabel = false;
-        if (seen) {
-          o.sprite.material.color.set(active ? taxonGlow(o.taxonId) : "#d9f5e6");
-          o.sprite.material.opacity = (active ? 1 : 0.42) * (dim ? 0.3 : 1);
-          o.sprite.scale.setScalar(active ? 0.05 : 0.026);
-          if (active) {
-            const k = (t * 0.7 + o.pos.x * 3) % 1;
-            o.pulse.material.color.set(taxonGlow(o.taxonId));
-            o.pulse.material.opacity = (1 - k) * 0.8;
-            o.pulse.scale.setScalar(0.04 + k * 0.1);
-          }
-          const facing = tmp.copy(o.pos).normalize().dot(camDir);
-          if (active && !dim && facing > 0.35) {
-            tmp.copy(o.pos).project(camera);
-            const x = (tmp.x * 0.5 + 0.5) * w;
-            const y = (-tmp.y * 0.5 + 0.5) * h;
-            const clash = placed.some(
-              ([px, py]) => Math.abs(px - x) < 92 && Math.abs(py - y) < 17,
-            );
-            if (!clash) {
-              placed.push([x, y]);
-              showLabel = true;
-              o.label.style.transform = `translate(${x + 9}px, ${y - 9}px)`;
-              o.label.style.setProperty("--c", taxonGlow(o.taxonId));
-            }
+        s.taxonId = alive ?? s.taxonIds[0];
+        const dim = hl && !s.taxonIds.includes(hl) ? 0.25 : 1;
+        const c = active ? rgb(taxonGlow(s.taxonId)) : ([0.8, 0.92, 0.86] as const);
+        // A short pop when a site first lights up.
+        const pop = active ? 1 + 0.9 * (1 - smooth(0, 0.012, x - s.x0)) : 1;
+        sCol.setXYZ(i, c[0], c[1], c[2]);
+        sSize.setX(i, (s.major ? (active ? 4.4 : 2) : 2.5) * pop);
+        sAlpha.setX(i, !s.shown ? 0 : (active ? (s.major ? 1 : 0.92) : 0.4) * dim);
+        sRing.setX(i, active && s.major && dim === 1 ? 1 : 0);
+        if (!s.label) continue;
+        let on = false;
+        if (active && dim === 1 && s.pos.dot(camDir) > 0.42) {
+          tmp.copy(s.pos).project(camera);
+          const px = (tmp.x * 0.5 + 0.5) * W;
+          const py = (-tmp.y * 0.5 + 0.5) * H;
+          const wide = s.name.length * 6.2 + 26;
+          const clash =
+            px < leftEdge ||
+            px + wide > W - 8 ||
+            py < 44 ||
+            py > bottomEdge ||
+            placed.some(([ax, ay, aw]) => px < ax + aw && ax < px + wide && Math.abs(ay - py) < 24);
+          if (!clash) {
+            placed.push([px, py, wide]);
+            on = true;
+            s.label.style.transform = `translate(${px + 11}px, ${py - 11}px)`;
+            s.label.style.setProperty("--c", taxonGlow(s.taxonId));
           }
         }
-        o.label.style.opacity = showLabel ? "1" : "0";
-        o.label.style.pointerEvents = showLabel ? "auto" : "none";
+        s.label.style.opacity = on ? "1" : "0";
+        s.label.style.pointerEvents = on ? "auto" : "none";
       }
-
-      renderer.render(scene, camera);
+      sCol.needsUpdate = sSize.needsUpdate = sAlpha.needsUpdate = sRing.needsUpdate = true;
     };
-    frame();
+
+    const frame = (now: number) => {
+      raf = requestAnimationFrame(frame);
+      const gap = now - lastNow;
+      const dt = Math.min(0.1, gap / 1000);
+      lastNow = now;
+      if (!onScreen || document.hidden) return;
+      if (!still) time += dt;
+      const ka = timeStore.ka;
+      const x = kaToX(ka, 1);
+      const hl = live.current.highlight;
+      const u = globeMat.uniforms;
+      const drop = Math.max(0, -seaLevel(ka));
+      const ice = iceState(ka, drop);
+      u.uDrop.value = drop;
+      u.uCold.value = ice.cold;
+      u.uGreenland.value = ice.greenland;
+      u.uIceState.value.set(ice.a, ice.b, ice.mix, ice.retreat);
+      u.uTime.value = time;
+      sMat.uniforms.uTime.value = time;
+
+      moveCamera(now, dt, ka);
+      drawRegions(ka, x, hl, now);
+      drawRoutes(x, hl);
+      drawSites(ka, x, hl);
+      drawTip();
+      renderer.render(scene, camera);
+
+      // Give up sharpness before smoothness on slower graphics.
+      if (globe.visible && gap < 400) {
+        if (gap > 30) slow++;
+        else fast++;
+        if (slow + fast > 90) {
+          if (slow > 60 && dpr > 1) {
+            dpr = Math.max(1, dpr - 0.35);
+            renderer.setPixelRatio(dpr);
+            wMat.uniforms.uDpr.value = sMat.uniforms.uDpr.value = dpr;
+            resize();
+          }
+          slow = fast = 0;
+        }
+      }
+    };
+    raf = requestAnimationFrame(frame);
 
     return () => {
       disposed = true;
       cancelAnimationFrame(raf);
+      worker.terminate();
       ro.disconnect();
       io.disconnect();
       controls.dispose();
+      canvas.removeEventListener("wheel", onWheel);
+      canvas.removeEventListener("pointermove", onMove);
+      canvas.removeEventListener("pointerleave", onLeave);
+      canvas.removeEventListener("pointerdown", onDown);
+      canvas.removeEventListener("pointerup", onUp);
+      if (apiRef) apiRef.current = null;
       scene.traverse((o) => {
         const mesh = o as THREE.Mesh;
         mesh.geometry?.dispose?.();
-        const mat = mesh.material as THREE.Material | undefined;
-        mat?.dispose?.();
+        (mesh.material as THREE.Material | undefined)?.dispose?.();
       });
-      dot.dispose();
-      ring.dispose();
-      (globeMat.uniforms.uMap.value as THREE.Texture | null)?.dispose();
-      shelfTex.dispose();
-      rangeTex.dispose();
-      (globeMat.uniforms.uIce.value as THREE.Texture).dispose();
+      owned.forEach((t) => t.dispose());
       renderer.dispose();
-      renderer.domElement.remove();
+      canvas.remove();
       layer.replaceChildren();
+      tipEl.replaceChildren();
     };
-  }, []);
+  }, [anchor, apiRef]);
 
   return (
-    <div className="relative h-full w-full select-none">
+    <div className="absolute inset-0 select-none">
       <div
         ref={mount}
-        className={`absolute inset-0 cursor-grab transition-opacity duration-700 active:cursor-grabbing ${
-          ready ? "opacity-100" : "opacity-0"
-        }`}
-        aria-label="Interactive globe showing fossil sites and dispersal routes"
+        className={`absolute inset-0 transition-opacity duration-1000 ${ready ? "opacity-100" : "opacity-0"}`}
+        aria-label="Interactive globe showing fossil sites, species regions, ice sheets and dispersal routes"
         role="img"
       />
-      <div
-        ref={labelLayer}
-        className="pointer-events-none absolute inset-0 overflow-hidden"
-      />
+      <div ref={labelLayer} className="pointer-events-none absolute inset-0 overflow-hidden" />
+      <div ref={tip} className="globe-tip" aria-hidden />
       {failed ? (
         <p className="absolute inset-0 grid place-items-center px-8 text-center text-sm text-white/70">
           The 3D globe needs WebGL, which this browser has switched off.

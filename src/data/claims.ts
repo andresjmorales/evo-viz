@@ -19,12 +19,12 @@ export const claims: Claim[] = [
     featured: true,
     question: "Are Denisovans the same thing as Homo longi / Dragon Man?",
     summary:
-      "Increasingly, yes. The Harbin cranium was named Homo longi in 2021.[@ji-2021] Proteomics had already tied the Xiahe mandible to Denisovans.[@chen-2019] In 2025 two studies of the Harbin skull itself found Denisovan-type proteins in the bone and Denisovan mitochondrial DNA in its dental calculus, which gives Denisovans a face for the first time.[@fu-2025-proteome,fu-2025-mtdna] The same year, a reconstruction of the ~1-million-year-old Yunxian 2 cranium led Feng, Stringer and colleagues to put Yunxian, Harbin, and Denisovans on one Asian “longi” clade, sister to sapiens, with Neanderthals branching earlier.[@feng-2025] That arrangement would push splits deeper than most genetic estimates, and it is the part still in dispute. The link between Harbin and Denisovans is now strong; the deep dates and the shape of the tree are contested.",
+      "Increasingly, yes. The Harbin cranium was named Homo longi in 2021.[@ji-2021] Proteomics had already tied the Xiahe mandible to Denisovans.[@chen-2019] In 2025 two studies of the Harbin skull itself found Denisovan-type proteins in the bone and Denisovan mitochondrial DNA in its dental calculus, which gives Denisovans a face for the first time.[@fu-2025-proteome,fu-2025-mtdna] A lower jaw dredged from the sea bed off Taiwan, Penghu 1, turned out to be Denisovan by its proteins too.[@tsutaya-2025] The same year, a reconstruction of the Yunxian 2 cranium, then dated to about 1 million years, led Feng, Stringer and colleagues to put Yunxian, Harbin, and Denisovans on one Asian “longi” clade, sister to sapiens, with Neanderthals branching earlier.[@feng-2025] That arrangement would push splits deeper than most genetic estimates. In 2026 a new burial date for the Yunxian layer came out at about 1.77 million years, and its authors call the skulls Homo erectus,[@tu-2026] which if right takes Yunxian off this branch altogether. The link between Harbin and Denisovans is now strong; the deep dates and the shape of the tree are contested.",
     status: "strong",
     statusRationale:
       "Two independent molecular results from the Harbin skull itself, proteins and mitochondrial DNA, both published in 2025. Whether Homo longi should become the formal name for Denisovans, and the tree built on Yunxian, remain open.",
     taxonIds: ["longi", "denisovan", "sapiens", "neanderthal"],
-    sourceIds: ["ji-2021", "chen-2019", "fu-2025-proteome", "fu-2025-mtdna", "feng-2025", "nhm-yunxian"],
+    sourceIds: ["ji-2021", "chen-2019", "fu-2025-proteome", "fu-2025-mtdna", "tsutaya-2025", "feng-2025", "tu-2026", "nhm-yunxian"],
     relatedClaimIds: ["denisovan-distinct", "lca-neand-sapiens"],
   },
   {
@@ -83,12 +83,12 @@ export const claims: Claim[] = [
     id: "lca-neand-sapiens",
     question: "When did the Neanderthal, Denisovan, and sapiens lineages split?",
     summary:
-      "Genetic estimates often put the Neanderthal–sapiens split around 500–800 ka, with Denisovans as sister to Neanderthals.[@prufer-2014,bergstrom-2021] Nuclear DNA from the 430-thousand-year-old Sima de los Huesos bones shows the Neanderthal line was already separate by then.[@meyer-2016] The 2025 Yunxian analysis pushes morphological splits past 1 Ma and rearranges who is sister to whom.[@feng-2025] Both clocks (bones vs DNA) have assumptions. A last common ancestor in the late Early or early Middle Pleistocene is the safe statement; pinning it on one named species is not.",
+      "Genetic estimates often put the Neanderthal–sapiens split around 500–800 ka, with Denisovans as sister to Neanderthals.[@prufer-2014,bergstrom-2021] Nuclear DNA from the 430-thousand-year-old Sima de los Huesos bones shows the Neanderthal line was already separate by then.[@meyer-2016] A 2025 analysis of the Yunxian skulls pushed the splits past 1 million years and rearranged who is sister to whom,[@feng-2025] but the skulls have since been re-dated to about 1.77 million years and assigned to Homo erectus,[@tu-2026] so that tree is in doubt. Both clocks (bones vs DNA) have assumptions. A last common ancestor in the late Early or early Middle Pleistocene is the safe statement; pinning it on one named species is not.",
     status: "contested",
     statusRationale:
-      "Order-of-magnitude agreement; point estimates and topology shifted in 2025 and will shift again.",
+      "Order-of-magnitude agreement; point estimates and topology shifted in 2025 and again in 2026.",
     taxonIds: ["heidelbergensis", "neanderthal", "denisovan", "sapiens", "longi"],
-    sourceIds: ["prufer-2014", "bergstrom-2021", "meyer-2016", "feng-2025", "stringer-2016"],
+    sourceIds: ["prufer-2014", "bergstrom-2021", "meyer-2016", "feng-2025", "tu-2026", "stringer-2016"],
     relatedClaimIds: ["heidelberg-real", "longi-denisovan", "craig-adam"],
   },
   {
@@ -132,12 +132,12 @@ export const claims: Claim[] = [
     id: "sahel-hominin",
     question: "Is Sahelanthropus really a hominin?",
     summary:
-      "Possibly. The Chad cranium has a small brain and a somewhat human-like face.[@brunet-2002] A femur from the same area has been argued both for and against bipedality, and the cranium is distorted. Some researchers would place it closer to the chimpanzee lineage or as a stem ape. It is the right age for the split, which makes the stakes high and the evidence thinner than the headlines.",
+      "Possibly. The Chad cranium has a small brain and a somewhat human-like face.[@brunet-2002] A thigh bone from the same site was read in 2022 as that of a biped,[@daver-2022] which others disputed. In 2026 a new study reported a small bump on it, the femoral tubercle, that anchors a ligament used in upright walking and is otherwise known only in hominins.[@williams-2026] The cranium itself is distorted. Some researchers would place it closer to the chimpanzee lineage or as a stem ape. It is the right age for the split, which makes the stakes high and the evidence thinner than the headlines.",
     status: "contested",
     statusRationale:
       "Type specimen is one crushed cranium plus disputed postcrania. Still in textbooks as a probable hominin, with an asterisk.",
     taxonIds: ["sahelanthropus"],
-    sourceIds: ["brunet-2002", "smithsonian-human-origins"],
+    sourceIds: ["brunet-2002", "daver-2022", "williams-2026", "smithsonian-human-origins"],
     relatedClaimIds: ["bipedalism-first"],
   },
   {
@@ -156,36 +156,36 @@ export const claims: Claim[] = [
     id: "lucy-ancestor",
     question: "Is Lucy’s species our direct ancestor?",
     summary:
-      "It is the usual textbook ancestor of later Homo,[@johanson-1976] but the early Homo fossil record around 2.8–2.0 Ma is a thicket (Ledi-Geraru mandible,[@villmoare-2015] habilis, rudolfensis, sediba). Afarensis could be a direct ancestor, an aunt, or a grade. Its own presumed parent, Au. anamensis, turned out to overlap with it for about 100 thousand years.[@haile-selassie-2019] The Laetoli footprints still show that this kind of body was walking around 3.7 Ma.",
+      "It is the usual textbook ancestor of later Homo,[@johanson-1976] but the early Homo fossil record around 2.8–2.0 Ma is a thicket (the Ledi-Geraru jaw,[@villmoare-2015] habilis, rudolfensis, sediba). New teeth from Ledi-Geraru show Homo living beside a different, unnamed Australopithecus there at about 2.6 million years.[@villmoare-2025] Afarensis could be a direct ancestor, an aunt, or a grade. Its own presumed parent, Au. anamensis, turned out to overlap with it for about 100 thousand years.[@haile-selassie-2019] The Laetoli footprints still show that this kind of body was walking around 3.7 Ma.",
     status: "strong",
     statusRationale:
       "Best-sampled Pliocene hominin in the right time and place. Exact parent of Homo is not nailed down.",
     taxonIds: ["afarensis", "habilis", "sediba"],
-    sourceIds: ["johanson-1976", "villmoare-2015", "haile-selassie-2019", "wood-collard-1999"],
+    sourceIds: ["johanson-1976", "villmoare-2015", "villmoare-2025", "haile-selassie-2019", "wood-collard-1999"],
     relatedClaimIds: ["early-homo-mess"],
   },
   {
     id: "early-homo-mess",
     question: "When does the genus Homo begin?",
     summary:
-      "There is no clean line. Leakey’s 1964 definition bundled a slightly larger brain with stone tools.[@leakey-1964] Wood and Collard later argued habilis does not belong in Homo.[@wood-collard-1999] Spoor’s OH 7 reconstruction made habilis look more primitive.[@spoor-2015] Fossils from Koobi Fora confirmed that at least two kinds of early Homo lived side by side.[@leakey-2012] Ledi-Geraru at 2.8 Ma may be early Homo or a late australopith.[@villmoare-2015] Species names around 2 Ma are hypotheses.",
+      "There is no clean line. Leakey’s 1964 definition bundled a slightly larger brain with stone tools.[@leakey-1964] Wood and Collard later argued habilis does not belong in Homo.[@wood-collard-1999] Spoor’s OH 7 reconstruction made habilis look more primitive.[@spoor-2015] Fossils from Koobi Fora confirmed that at least two kinds of early Homo lived side by side.[@leakey-2012] The Ledi-Geraru jaw, at 2.8 Ma, is the oldest fossil usually called Homo;[@villmoare-2015] teeth found there since add Homo at about 2.8 and 2.6 Ma, with an Australopithecus alongside.[@villmoare-2025] Species names around 2 Ma are hypotheses.",
     status: "contested",
     statusRationale:
       "The fossils are real; the genus boundary is a human decision with several defensible cuts.",
     taxonIds: ["habilis", "rudolfensis", "sediba", "erectus"],
-    sourceIds: ["leakey-1964", "wood-collard-1999", "spoor-2015", "leakey-2012", "villmoare-2015"],
+    sourceIds: ["leakey-1964", "wood-collard-1999", "spoor-2015", "leakey-2012", "villmoare-2015", "villmoare-2025"],
     relatedClaimIds: ["tools-who", "lucy-ancestor"],
   },
   {
     id: "tools-who",
     question: "Who made the first stone tools?",
     summary:
-      "Oldowan tools appear by ~2.6 Ma in East Africa.[@semaw-1997,braun-2019] They overlap australopiths, paranthropines, and early Homo. Lomekwi 3 (~3.3 Ma) would push toolmaking before Homo if the dates and artifacts hold; many remain cautious.[@harmand-2015] Cut-marked bones at Dikika (~3.4 Ma) are also disputed. Early Homo is the usual suspect;[@leakey-1964] other toolmakers remain possible.",
+      "Oldowan tools are well dated to ~2.6 Ma in Ethiopia,[@semaw-1997,braun-2019] and at Nyayanga in Kenya they fall somewhere between 3.0 and 2.6 Ma, lying with butchered hippos and two teeth of Paranthropus.[@plummer-2023] A hand of P. boisei described in 2025 could have gripped a stone firmly enough to use one.[@mongle-2025] Lomekwi 3 (~3.3 Ma) would push toolmaking before Homo if the dates and artifacts hold; many remain cautious.[@harmand-2015] Cut-marked bones at Dikika (~3.4 Ma) are also disputed. Early Homo is the usual suspect;[@leakey-1964] Paranthropus and australopiths are now serious candidates too.",
     status: "contested",
     statusRationale:
       "Association is circumstantial until a hominin is found holding the hammerstone.",
     taxonIds: ["habilis", "afarensis", "boisei"],
-    sourceIds: ["semaw-1997", "braun-2019", "harmand-2015", "leakey-1964", "villmoare-2015", "smithsonian-human-origins"],
+    sourceIds: ["semaw-1997", "braun-2019", "plummer-2023", "mongle-2025", "harmand-2015", "leakey-1964", "villmoare-2015", "smithsonian-human-origins"],
     relatedClaimIds: ["early-homo-mess"],
   },
   {
@@ -203,12 +203,12 @@ export const claims: Claim[] = [
     id: "out-of-africa-1",
     question: "When did hominins first leave Africa?",
     summary:
-      "By about 1.8 million years ago at Dmanisi, Georgia,[@lordkipanidze-2013] and by about 1.3 million on Java.[@matsuura-2020] Stone tools on China’s Loess Plateau may be older still, at about 2.1 million years.[@zhu-2018] These people are erectus-grade.[@anton-2003] Earlier Levantine claims exist and are evaluated case by case. This is a different event from the sapiens dispersal tens of thousands of years ago.",
+      "By about 1.8 million years ago at Dmanisi, Georgia,[@lordkipanidze-2013] and by about 1.3 million on Java.[@matsuura-2020] Traces without bodies are older: butchery marks on animal bones at Grăunceanu in Romania are at least 1.95 million years old,[@curran-2025] and stone tools on China’s Loess Plateau about 2.1 million.[@zhu-2018] The people we do have bones of are erectus-grade.[@anton-2003] Earlier Levantine claims exist and are evaluated case by case. This is a different event from the sapiens dispersal tens of thousands of years ago.",
     status: "strong",
     statusRationale:
       "Dmanisi and Java are securely dated in this ballpark. The exact first footfall is not.",
     taxonIds: ["erectus"],
-    sourceIds: ["lordkipanidze-2013", "matsuura-2020", "zhu-2018", "anton-2003", "henn-2012"],
+    sourceIds: ["lordkipanidze-2013", "curran-2025", "zhu-2018", "matsuura-2020", "anton-2003", "henn-2012"],
     relatedClaimIds: ["erectus-one-species"],
   },
   {
@@ -227,23 +227,23 @@ export const claims: Claim[] = [
     id: "fire",
     question: "When did humans control fire?",
     summary:
-      "Habitual fire is solid in the last few hundred thousand years.[@roebroeks-2011] Wonderwerk Cave in South Africa has a strong ~1 Ma claim,[@berna-2012] and Gesher Benot Ya‘aqov in Israel one at about 790 ka.[@goren-inbar-2004] Earlier “hearths” are often natural burns. Anatomy of erectus (smaller guts, bigger bodies) is sometimes read as cooking, which remains a hypothesis.",
+      "Habitual fire is solid in the last few hundred thousand years.[@roebroeks-2011] Wonderwerk Cave in South Africa has a strong ~1 Ma claim,[@berna-2012] and Gesher Benot Ya‘aqov in Israel one at about 790 ka.[@goren-inbar-2004] Using fire is one step and making it another: the oldest evidence of striking a flame is from Barnham in England, about 400 ka, where a reddened hearth lay with fire-cracked handaxes and pieces of pyrite carried in to throw sparks.[@davis-2025] Earlier “hearths” are often natural burns. Anatomy of erectus (smaller guts, bigger bodies) is sometimes read as cooking, which remains a hypothesis.",
     status: "contested",
     statusRationale:
       "Late fire is settled; the date of first control is a sliding window.",
     taxonIds: ["erectus", "heidelbergensis", "sapiens"],
-    sourceIds: ["roebroeks-2011", "berna-2012", "goren-inbar-2004", "anton-2003", "smithsonian-human-origins"],
+    sourceIds: ["roebroeks-2011", "berna-2012", "goren-inbar-2004", "davis-2025", "anton-2003", "smithsonian-human-origins"],
   },
   {
     id: "island-dwarfs",
     question: "What is Homo floresiensis?",
     summary:
-      "A real, tiny Late Pleistocene hominin.[@brown-2004] The idea that the bones belonged to a diseased modern human has been abandoned. Leading model: island dwarfism from an erectus-like ancestor. Fossils 700 thousand years old show the small body was already in place,[@van-den-bergh-2016] and stone tools put hominins on Flores by a million years ago.[@brumm-2010] Alternative: a more primitive (habilis-grade) Asian remnant. Related: H. luzonensis in the Philippines, known from teeth and foot bones, another island experiment.[@detroit-2019]",
+      "A real, tiny Late Pleistocene hominin.[@brown-2004] The idea that the bones belonged to a diseased modern human has been abandoned. Leading model: island dwarfism from an erectus-like ancestor. Fossils 700 thousand years old show the small body was already in place,[@van-den-bergh-2016] and stone tools put hominins on Flores by a million years ago[@brumm-2010] and on neighbouring Sulawesi at least as early.[@hakim-2025] Alternative: a more primitive (habilis-grade) Asian remnant. Related: H. luzonensis in the Philippines, known from teeth and foot bones, another island experiment.[@detroit-2019]",
     status: "strong",
     statusRationale:
       "Pathology model has collapsed. Ancestor and dwarfing mechanism remain discussed.",
     taxonIds: ["floresiensis", "erectus"],
-    sourceIds: ["brown-2004", "van-den-bergh-2016", "brumm-2010", "detroit-2019"],
+    sourceIds: ["brown-2004", "van-den-bergh-2016", "brumm-2010", "hakim-2025", "detroit-2019"],
   },
   {
     id: "naledi-recent",
@@ -317,7 +317,7 @@ export const claims: Claim[] = [
     featured: true,
     question: "Could Adam and Eve have been Homo heidelbergensis?",
     summary:
-      "William Lane Craig reads Genesis 1–11 as mytho-history and then asks where a primordial pair could sit so that Neanderthals, Denisovans, and sapiens all count as their descendants and as image-bearers.[@craig-2021] He picks large-brained Middle Pleistocene humans, usually called H. heidelbergensis, around 1.0–0.75 Ma, and allows a biological plus spiritual “renovation” of two individuals. Population genetics does not rule out a pair that far back (the recent-pair bottleneck is the one genetics forbids).[@li-durbin-2011] The weaknesses are the squishy taxon,[@stringer-heidelberg] the moving split dates (see Yunxian 2025), and the theological load placed on archaeological “humanity” tests.",
+      "William Lane Craig reads Genesis 1–11 as mytho-history and then asks where a primordial pair could sit so that Neanderthals, Denisovans, and sapiens all count as their descendants and as image-bearers.[@craig-2021] He picks large-brained Middle Pleistocene humans, usually called H. heidelbergensis, around 1.0–0.75 Ma, and allows a biological plus spiritual “renovation” of two individuals. Population genetics does not rule out a pair that far back (the recent-pair bottleneck is the one genetics forbids).[@li-durbin-2011] The weaknesses are the squishy taxon,[@stringer-heidelberg] the moving split dates (see the argument over Yunxian), and the theological load placed on archaeological “humanity” tests.",
     status: "speculative",
     statusRationale:
       "A coherent philosophical placement. Compatible with a deep pair; not demanded by fossils or genes.",
@@ -383,12 +383,12 @@ export const claims: Claim[] = [
     id: "antecessor-position",
     question: "Where does Homo antecessor sit on the family tree?",
     summary:
-      "The Gran Dolina fossils have a strikingly modern-looking mid-face, which led their finders to propose antecessor as the last common ancestor of Neanderthals and sapiens. They are too old for DNA, but proteins survive longer. Enamel proteins recovered from an 800-thousand-year-old tooth place antecessor as a close sister lineage to the group containing sapiens, Neanderthals and Denisovans, close to their common ancestor without being it.[@welker-2020] The modern-looking face would then be an old feature that Neanderthals later lost.",
+      "The Gran Dolina fossils have a strikingly modern-looking mid-face, which led their finders to propose antecessor as the last common ancestor of Neanderthals and sapiens. At 900 to 800 thousand years they are too old for DNA, but proteins survive longer. (A partial face from a deeper cave at Atapuerca, 1.4 to 1.1 million years old, looks more like erectus and is not assigned to antecessor.[@huguet-2025]) Enamel proteins recovered from an 800-thousand-year-old tooth place antecessor as a close sister lineage to the group containing sapiens, Neanderthals and Denisovans, close to their common ancestor without being it.[@welker-2020] The modern-looking face would then be an old feature that Neanderthals later lost.",
     status: "strong",
     statusRationale:
       "Direct molecular evidence from the fossils themselves, though ancient proteins resolve relationships less finely than DNA and the result rests on a small number of informative positions.",
     taxonIds: ["antecessor", "heidelbergensis"],
-    sourceIds: ["welker-2020", "stringer-2016"],
+    sourceIds: ["welker-2020", "huguet-2025", "stringer-2016"],
     relatedClaimIds: ["heidelberg-real", "lca-neand-sapiens"],
   },
   {
@@ -407,7 +407,7 @@ export const claims: Claim[] = [
     id: "sea-level-routes",
     question: "Did low sea levels open the routes people took?",
     summary:
-      "Some of them. During ice ages so much water was locked in ice sheets that the sea stood as much as 120 to 130 metres lower than today.[@spratt-2016] That joined Sumatra, Java and Borneo to mainland Asia, New Guinea to Australia, and Siberia to Alaska. Homo erectus could walk to Java, and the first Americans could walk across Beringia. Low seas never closed the deep channels of island Southeast Asia, though: reaching Flores or Australia always meant crossing open water.[@brumm-2010,clarkson-2017] On the globe, drag the timeline through the last ice age to watch the coasts move.",
+      "Some of them. During ice ages so much water was locked in ice sheets that the sea stood as much as 120 to 130 metres lower than today.[@spratt-2016] That joined Sumatra, Java and Borneo to mainland Asia, New Guinea to Australia, and Siberia to Alaska. Homo erectus could walk to Java, and the first Americans could walk across Beringia. Low seas never closed the deep channels of island Southeast Asia, though: reaching Flores, Sulawesi or Australia always meant crossing open water.[@brumm-2010,clarkson-2017] On the globe, drag the timeline through the last ice age to watch the coasts move.",
     status: "strong",
     statusRationale:
       "Past sea levels are well reconstructed for the last 800 thousand years and sea-floor depths are measured. Earlier sea levels are rougher estimates, and which shore a given group actually walked is inferred.",
@@ -419,12 +419,12 @@ export const claims: Claim[] = [
     id: "first-americans",
     question: "When did people first reach the Americas?",
     summary:
-      "Later than anywhere else, and the date keeps moving back. For decades the answer was about 13 thousand years ago. Monte Verde in Chile broke that at 14.5 thousand,[@dillehay-2008] and Cooper’s Ferry in Idaho is about 16 thousand.[@davis-2019] The sharpest challenge is a set of human footprints at White Sands, New Mexico, dated to 23 to 21 thousand years ago, the height of the last ice age.[@bennett-2021] The first dates came from seeds that can absorb old carbon; a follow-up using pollen and a different dating method gave the same answer.[@pigati-2023] If the footprints are that old, people were south of the ice sheets before the ice-free corridor opened, which points to a coastal route.",
+      "Later than anywhere else, and the date keeps moving back. For decades the answer was about 13 thousand years ago. Monte Verde in Chile was the site that broke it, at 14.5 thousand,[@dillehay-2008] though a 2026 study of the ground beneath it argues the camp is less than half that old.[@surovell-2026] Other geoarchaeologists reject that reading,[@waters-2026] and the case no longer hangs on it: Cooper’s Ferry in Idaho is about 16 thousand.[@davis-2019] The sharpest challenge is a set of human footprints at White Sands, New Mexico, dated to 23 to 21 thousand years ago, the height of the last ice age.[@bennett-2021] The first dates came from seeds that can absorb old carbon; a follow-up using pollen and a different dating method gave the same answer,[@pigati-2023] as did a separate team dating mud from the same lake bed.[@holliday-2025] If the footprints are that old, people were south of the ice sheets before the ice-free corridor opened, which points to a coastal route.",
     status: "contested",
     statusRationale:
       "Entry from Siberia through Beringia is settled by genetics. The White Sands dates have now been reproduced with independent methods, but a single site carries the pre-glacial case and some archaeologists still doubt it.",
     taxonIds: ["sapiens"],
-    sourceIds: ["dillehay-2008", "davis-2019", "bennett-2021", "pigati-2023", "bergstrom-2021"],
+    sourceIds: ["dillehay-2008", "surovell-2026", "waters-2026", "davis-2019", "bennett-2021", "pigati-2023", "holliday-2025", "bergstrom-2021"],
     relatedClaimIds: ["ooa-timing", "sea-level-routes"],
   },
   {
@@ -455,12 +455,12 @@ export const claims: Claim[] = [
     id: "oldest-art",
     question: "Who made the first art?",
     summary:
-      "The oldest securely dated pictures are in Indonesia: a painted scene of human-like figures and a pig on Sulawesi is at least 51 thousand years old,[@oktaviana-2024] and a painted pig nearby at least 45 thousand.[@brumm-2021] Abstract marking is older. A piece of ochre from Blombos Cave in South Africa was engraved with a cross-hatched pattern about 77 thousand years ago.[@henshilwood-2002] Whether Neanderthals made art is disputed. Mineral crusts over red marks in three Spanish caves were dated to more than 64 thousand years, before sapiens reached Iberia,[@hoffmann-2018] but the dating method and the samples have both been challenged. Their use of pigments and shell ornaments is on firmer ground.[@zilhao-2010]",
+      "The oldest dated paintings are in Indonesia. A hand stencil on Muna, off Sulawesi, is at least 67.8 thousand years old.[@oktaviana-2026] The oldest pictures of recognisable things are close by: a scene of human-like figures and a pig at least 51 thousand years old,[@oktaviana-2024] and a painted pig at least 45 thousand.[@brumm-2021] Abstract marking is older. A piece of ochre from Blombos Cave in South Africa was engraved with a cross-hatched pattern about 77 thousand years ago.[@henshilwood-2002] Whether Neanderthals made art is disputed. Mineral crusts over red marks in three Spanish caves were dated to more than 64 thousand years, before sapiens reached Iberia,[@hoffmann-2018] but the dating method and the samples have both been challenged. Their use of pigments and shell ornaments is on firmer ground.[@zilhao-2010]",
     status: "contested",
     statusRationale:
       "The Indonesian and South African dates are widely accepted as minimum ages. Neanderthal authorship of cave paintings rests on contested uranium-thorium dates.",
     taxonIds: ["sapiens", "neanderthal"],
-    sourceIds: ["oktaviana-2024", "brumm-2021", "henshilwood-2002", "hoffmann-2018", "zilhao-2010"],
+    sourceIds: ["oktaviana-2026", "oktaviana-2024", "brumm-2021", "henshilwood-2002", "hoffmann-2018", "zilhao-2010"],
     relatedClaimIds: ["behavior-revolution", "neanderthal-mind"],
   },
 ];

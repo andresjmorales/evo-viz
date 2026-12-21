@@ -1,17 +1,20 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import type * as React from "react";
 import { getClaim } from "@/data/catalog";
 import { migrations } from "@/data/migrations";
 import { CHAPTERS, chapterIndexForKa, isAlive } from "@/data/story";
 import { STATURE_CM } from "@/data/figures";
 import { taxa } from "@/data/taxa";
 import { CLIMATE_START_KA, SEA_MEASURED_TO_KA, seaLevel } from "@/lib/climate";
-import { iceFraction } from "@/data/ice";
+import { iceNoticeable } from "@/data/ice";
 import { APE_ANCESTOR_UNTIL_KA } from "@/data/ranges";
 import { taxonGlow } from "@/lib/palette";
 import { timeStore, useKaSelector, usePlaying } from "@/lib/timeStore";
+import type { GlobeApi } from "./Globe";
+import { GlobeKey } from "./GlobeKey";
 import { Scrubber } from "./Scrubber";
 import { Figure, StatusBadge, shortName, type OpenFn } from "./ui";
 
@@ -38,11 +41,11 @@ export function TimeMachine({ onOpen }: { onOpen: OpenFn }) {
   const routes = useKaSelector(routeIds, "");
   const playing = usePlaying();
   const sea = useKaSelector((k) => Math.round(seaLevel(k) / 5) * 5, 0);
-  const iceShown = useKaSelector((k) => iceFraction(Math.max(0, -seaLevel(k))) > 0.12, false);
+  const iceShown = useKaSelector((k) => iceNoticeable(k, Math.max(0, -seaLevel(k))), false);
   const seaNote = useKaSelector(
     (k) =>
       k > CLIMATE_START_KA
-        ? "No sea-level record this far back: today’s coasts shown"
+        ? "No sea-level record this far back: today’s coasts are shown"
         : k > SEA_MEASURED_TO_KA
           ? "Sea level this far back is a rough estimate"
           : "",
@@ -50,6 +53,10 @@ export function TimeMachine({ onOpen }: { onOpen: OpenFn }) {
   );
   const apes = useKaSelector((k) => k > APE_ANCESTOR_UNTIL_KA, true);
   const [hover, setHover] = useState<string | null>(null);
+  const [showRegions, setShowRegions] = useState(true);
+  const [showRoutes, setShowRoutes] = useState(true);
+  const anchor = useRef<HTMLDivElement>(null);
+  const globe = useRef<GlobeApi | null>(null);
   const chapter = CHAPTERS[chapterIdx];
   const claim = chapter.claimId ? getClaim(chapter.claimId) : undefined;
 
@@ -74,18 +81,29 @@ export function TimeMachine({ onOpen }: { onOpen: OpenFn }) {
   return (
     <section
       id="story"
-      className="hero-bg relative mx-2 overflow-hidden rounded-[28px] text-white sm:mx-4"
+      className="hero-bg relative mx-2 overflow-clip rounded-[28px] text-white sm:mx-4"
     >
-      <div className="mx-auto grid max-w-[1320px] gap-2 px-5 pt-8 sm:px-10 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:pt-8">
-        <div className="relative z-10 flex flex-col lg:py-4">
-          <p className="kicker text-[var(--mint)]">
+      <Globe
+        highlight={hover}
+        anchor={anchor}
+        apiRef={globe}
+        showRegions={showRegions}
+        showRoutes={showRoutes}
+        onPickTaxon={(id) => onOpen({ kind: "taxon", id })}
+      />
+      <div className="hero-scrim pointer-events-none absolute inset-0" />
+      <div className="pointer-events-none relative mx-auto grid max-w-[1320px] gap-2 px-5 pt-8 sm:px-10 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:pt-8">
+        <div className="contents lg:relative lg:z-10 lg:flex lg:flex-col lg:py-4 [&>*]:pointer-events-auto">
+          <p className="kicker order-1 text-[var(--mint)]">
             Chapter {chapterIdx + 1} of {CHAPTERS.length} · {chapter.kicker}
           </p>
-          <div key={chapter.id} className="fade-up">
-            <h1 className="display mt-4 text-[38px] leading-[1.03] sm:text-[52px] xl:text-[58px]">
+          <div key={`${chapter.id}-title`} className="fade-up order-1">
+            <h1 className="display mt-1 lg:mt-4 text-[38px] leading-[1.03] sm:text-[52px] xl:text-[58px]">
               {chapter.title}
             </h1>
-            <p className="mt-5 max-w-[520px] text-[16.5px] leading-[1.6] text-white/80">
+          </div>
+          <div key={chapter.id} className="fade-up order-3" style={{ animationDelay: "70ms" }}>
+            <p className="mt-2 lg:mt-5 max-w-[520px] text-[16.5px] leading-[1.6] text-white/80">
               {chapter.body}
             </p>
             {claim ? (
@@ -106,7 +124,7 @@ export function TimeMachine({ onOpen }: { onOpen: OpenFn }) {
             ) : null}
           </div>
 
-          <div className="mt-7 lg:mt-auto lg:pt-8">
+          <div className="order-3 mt-5 lg:mt-auto lg:pt-8">
             <p className="text-[12px] text-white/55">
               Alive at this moment
               <span className="ml-2 rounded-full bg-white/10 px-1.5 py-0.5 tabular-nums text-white/80">
@@ -151,64 +169,81 @@ export function TimeMachine({ onOpen }: { onOpen: OpenFn }) {
           </div>
         </div>
 
-        <div className="relative -mx-5 h-[min(92vw,460px)] sm:mx-0 sm:h-[520px] lg:h-[clamp(430px,calc(100vh-335px),640px)]">
-          <Globe
-            highlight={hover}
-            focus={chapter.focus}
-            onPickTaxon={(id) => onOpen({ kind: "taxon", id })}
-          />
-          <div className="pointer-events-none absolute inset-x-0 bottom-1 flex flex-wrap justify-center gap-1.5 px-4">
-            {activeRoutes.slice(0, 3).map((m) => (
-              <button
-                key={m.id}
-                type="button"
-                onClick={() => onOpen({ kind: "route", id: m.id })}
-                className="fade-up pointer-events-auto inline-flex items-center gap-2 rounded-full bg-[#031e14]/75 px-3 py-1.5 text-[12px] ring-1 ring-white/15 backdrop-blur transition hover:bg-[#031e14]"
-              >
-                <span className="h-[3px] w-4 rounded-full" style={{ background: taxonGlow(m.taxonId) }} />
-                {m.label}
-                <StatusBadge status={m.status} dark compact />
-              </button>
-            ))}
+        <div
+          ref={anchor}
+          className="relative z-10 order-2 -mx-5 h-[min(98vw,470px)] sm:mx-0 sm:h-[540px] lg:h-[clamp(430px,calc(100vh-335px),660px)]"
+        >
+          <div className="absolute right-3 top-0 flex flex-col items-end gap-2 sm:right-0">
+            <div className="pointer-events-auto flex overflow-hidden rounded-full bg-[#031e14]/70 ring-1 ring-white/12 backdrop-blur">
+              <GlobeButton label="Zoom in" onClick={() => globe.current?.zoomBy(1.3)}>
+                <path d="M8 3.5v9M3.5 8h9" />
+              </GlobeButton>
+              <GlobeButton label="Zoom out" onClick={() => globe.current?.zoomBy(1 / 1.3)}>
+                <path d="M3.5 8h9" />
+              </GlobeButton>
+              <GlobeButton label="Return to the story’s view" onClick={() => globe.current?.recenter()}>
+                <path d="M8 1.8v2.6M8 11.6v2.6M1.8 8h2.6M11.6 8h2.6" />
+                <circle cx="8" cy="8" r="2.6" />
+              </GlobeButton>
+            </div>
           </div>
-          <div className="pointer-events-none absolute left-4 top-2 flex flex-col items-start gap-1 sm:left-6">
-            <p className="flex items-center gap-2 rounded-full bg-[#031e14]/60 px-2.5 py-1 text-[11px] text-white/70 ring-1 ring-white/10">
-              <span className="h-2 w-2 rounded-full" style={{ background: "radial-gradient(circle, #ffd16688 40%, #ffd166 75%, transparent)" }} />
-              Glow: where each species is known from, roughly
-            </p>
-            {apes ? (
-              <p className="flex items-center gap-2 rounded-full bg-[#031e14]/60 px-2.5 py-1 text-[11px] text-white/70 ring-1 ring-white/10">
-                <span className="h-2 w-2 rounded-full bg-[#e9e4d4]" />
-                Pale glow: the African apes our lineage came from
+
+          <div className="absolute bottom-0 left-3 right-3 flex flex-wrap items-end justify-between gap-2 sm:left-0 sm:right-0">
+            <GlobeKey
+              apes={apes}
+              regions={showRegions}
+              routes={showRoutes}
+              onRegions={() => setShowRegions((v) => !v)}
+              onRoutes={() => setShowRoutes((v) => !v)}
+            />
+            <div className="flex min-w-0 flex-col items-end gap-1.5">
+              {activeRoutes.slice(0, 3).map((m) => (
+                <button
+                  key={m.id}
+                  type="button"
+                  onMouseEnter={() => setHover(m.taxonId)}
+                  onMouseLeave={() => setHover(null)}
+                  onClick={() => onOpen({ kind: "route", id: m.id })}
+                  className="slide-in pointer-events-auto inline-flex max-w-full items-center gap-2 rounded-full bg-[#031e14]/75 py-1.5 pl-3 pr-2 text-[12px] ring-1 ring-white/12 backdrop-blur transition hover:bg-[#031e14] hover:ring-white/30"
+                >
+                  <span className="route-dash h-[3px] w-5 shrink-0 rounded-full" style={{ "--c": taxonGlow(m.taxonId) } as React.CSSProperties} />
+                  <span className="truncate">{m.label}</span>
+                  <StatusBadge status={m.status} dark compact />
+                </button>
+              ))}
+              <p className="rounded-full bg-[#031e14]/55 px-2.5 py-1 text-[11px] text-white/65 ring-1 ring-white/10 backdrop-blur" aria-live="off">
+                {seaNote && sea > -10
+                  ? seaNote
+                  : sea <= -10
+                    ? `Sea ${Math.abs(sea)} m lower than today${iceShown ? ", ice sheets in the north" : ""}${seaNote ? " (rough estimate)" : ""}`
+                    : playing
+                      ? "Coasts and ice much as today"
+                      : "Drag to spin · Ctrl or ⌘ and scroll to zoom"}
               </p>
-            ) : null}
-            {sea <= -10 ? (
-              <p className="flex items-center gap-2 rounded-full bg-[#031e14]/60 px-2.5 py-1 text-[11px] text-white/70 ring-1 ring-white/10">
-                <span className="h-2 w-2 rounded-sm" style={{ background: "#9cc79a" }} />
-                Sea level {Math.abs(sea)} m lower: pale land was dry
-              </p>
-            ) : null}
-            {iceShown ? (
-              <p className="flex items-center gap-2 rounded-full bg-[#031e14]/60 px-2.5 py-1 text-[11px] text-white/70 ring-1 ring-white/10">
-                <span className="h-2 w-2 rounded-sm" style={{ background: "#dcebee" }} />
-                White: ice sheets, outlines approximate
-              </p>
-            ) : null}
-            {seaNote ? (
-              <p className="rounded-full bg-[#031e14]/60 px-2.5 py-1 text-[10.5px] text-white/55 ring-1 ring-white/10">
-                {seaNote}
-              </p>
-            ) : null}
+            </div>
           </div>
-          <p className="pointer-events-none absolute right-4 top-2 hidden text-[11px] text-white/40 sm:block">
-            Drag to spin{playing ? "" : " · press play or drag the timeline"}
-          </p>
         </div>
       </div>
 
-      <div className="relative z-10 mx-auto max-w-[1320px] px-5 pb-6 pt-4 sm:px-10 sm:pb-7">
+      <div className="sticky bottom-0 z-20 mx-auto max-w-[1320px] rounded-t-2xl bg-[#04241a]/85 px-5 pb-2 pt-2.5 backdrop-blur-md sm:px-10 lg:relative lg:bg-transparent lg:pb-7 lg:pt-4 lg:backdrop-blur-none">
         <Scrubber />
       </div>
     </section>
+  );
+}
+
+function GlobeButton({ label, onClick, children }: { label: string; onClick: () => void; children: React.ReactNode }) {
+  return (
+    <button
+      type="button"
+      title={label}
+      aria-label={label}
+      onClick={onClick}
+      className="grid h-9 w-9 place-items-center text-white/75 transition hover:bg-white/10 hover:text-white active:bg-white/20"
+    >
+      <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round">
+        {children}
+      </svg>
+    </button>
   );
 }

@@ -13,6 +13,12 @@ const state = { ka: TIME_MAX_KA, playing: false };
 const listeners = new Set<Listener>();
 let raf = 0;
 let last = 0;
+let gliding = 0;
+
+function stopGlide() {
+  if (gliding) cancelAnimationFrame(gliding);
+  gliding = 0;
+}
 
 /** Seconds for a full run from 7 Ma to the present. */
 const RUN_SECONDS = 75;
@@ -44,6 +50,7 @@ export const timeStore = {
     return state.playing;
   },
   setKa(ka: number) {
+    stopGlide();
     const next = Math.min(TIME_MAX_KA, Math.max(0, ka));
     if (next === state.ka) return;
     state.ka = next;
@@ -51,6 +58,7 @@ export const timeStore = {
   },
   play() {
     if (state.playing) return;
+    stopGlide();
     if (state.ka <= 0.01) state.ka = TIME_MAX_KA;
     state.playing = true;
     last = performance.now();
@@ -58,10 +66,31 @@ export const timeStore = {
     emit();
   },
   pause() {
+    stopGlide();
     if (!state.playing) return;
     state.playing = false;
     cancelAnimationFrame(raf);
     emit();
+  },
+  /** Travels to a moment instead of cutting to it, so the map is seen changing on the way. */
+  glideTo(ka: number) {
+    timeStore.pause();
+    const from = kaToX(state.ka, 1);
+    const to = kaToX(ka, 1);
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches || Math.abs(to - from) < 0.004) {
+      timeStore.setKa(ka);
+      return;
+    }
+    const ms = 700 + 1500 * Math.sqrt(Math.abs(to - from));
+    const t0 = performance.now();
+    const step = (now: number) => {
+      const p = Math.min(1, Math.max(0, (now - t0) / ms));
+      const e = p < 0.5 ? 4 * p * p * p : 1 - (-2 * p + 2) ** 3 / 2;
+      state.ka = p === 1 ? ka : xToKa(from + (to - from) * e, 1);
+      gliding = p < 1 ? requestAnimationFrame(step) : 0;
+      emit();
+    };
+    gliding = requestAnimationFrame(step);
   },
   toggle() {
     if (state.playing) timeStore.pause();

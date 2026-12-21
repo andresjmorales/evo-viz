@@ -1,5 +1,6 @@
 "use client";
 
+import type * as React from "react";
 import { STATURE_CM } from "@/data/figures";
 import { getTaxon } from "@/data/catalog";
 import { taxa } from "@/data/taxa";
@@ -8,6 +9,7 @@ import { LANE_COLORS, taxonColor } from "@/lib/palette";
 import { kaToX } from "@/lib/timeScale";
 import { skullParams } from "@/lib/skull";
 import { useMeasure } from "@/lib/useMeasure";
+import { useReveal } from "@/lib/useReveal";
 import { Figure, SectionHeading, shortName, type OpenFn } from "./ui";
 
 const CAST = [
@@ -17,8 +19,8 @@ const CAST = [
   "habilis",
   "erectus",
   "heidelbergensis",
-  "neanderthal",
   "floresiensis",
+  "neanderthal",
   "sapiens",
 ];
 const PX_PER_CM = 1.32;
@@ -73,7 +75,11 @@ export function ShortVersion({ onOpen }: { onOpen: OpenFn }) {
   );
 }
 
+/** Delay and duration, in ms, of one branch in the bush drawing itself. */
+const grow = (at: number, ms: number) => ({ "--d": `${at}ms`, "--l": `${ms}ms` }) as React.CSSProperties;
+
 function BushDiagram({ onOpen }: { onOpen: OpenFn }) {
+  const [ref, reveal] = useReveal<HTMLElement>();
   const c = (lane: number) => LANE_COLORS[lane].ink;
   const label = (
     x: number,
@@ -82,13 +88,15 @@ function BushDiagram({ onOpen }: { onOpen: OpenFn }) {
     id: string,
     sub?: string,
     anchor: "start" | "end" = "start",
+    at = 0,
   ) => (
     <g
+      style={grow(at, 500)}
       role="button"
       tabIndex={0}
       onClick={() => onOpen({ kind: "taxon", id })}
       onKeyDown={(e) => e.key === "Enter" && onOpen({ kind: "taxon", id })}
-      className="cursor-pointer outline-none [&:focus-visible_text]:underline [&:hover_text]:underline"
+      className="rv-fade cursor-pointer outline-none [&:focus-visible_text]:underline [&:hover_text]:underline"
     >
       <text x={x} y={y} textAnchor={anchor} fontSize="13.5" fontWeight="600" fill="#0d2118">
         {text}
@@ -101,7 +109,7 @@ function BushDiagram({ onOpen }: { onOpen: OpenFn }) {
     </g>
   );
   return (
-    <figure className="min-w-0 rounded-3xl border border-[var(--line)] bg-white p-4 sm:p-6">
+    <figure ref={ref} data-reveal={reveal} className="min-w-0 rounded-3xl border border-[var(--line)] bg-white p-4 sm:p-6">
       <div className="thin-scroll overflow-x-auto">
       <svg viewBox="0 0 720 352" className="h-auto w-full min-w-[560px]" role="img" aria-label="Simplified branching diagram of human evolution">
         {[
@@ -120,41 +128,43 @@ function BushDiagram({ onOpen }: { onOpen: OpenFn }) {
           </g>
         ))}
         <g fill="none" strokeLinecap="round" strokeWidth={13}>
-          <path d="M156 128 C 196 128, 196 62, 246 58 L 330 58" stroke={c(2)} />
-          <path d="M36 128 L 200 128" stroke={c(1)} />
-          <path d="M360 128 C 400 128, 396 224, 440 224" stroke={c(5)} />
-          <path d="M440 224 C 480 224, 478 176, 520 176 L 628 176" stroke={c(6)} />
-          <path d="M440 224 L 636 224" stroke={c(7)} />
-          <path d="M440 224 C 480 224, 478 278, 520 278 L 696 278" stroke={c(8)} />
-          <path d="M200 128 L 596 128" stroke={c(4)} />
+          <path className="rv-draw" pathLength={1} style={grow(450, 700)} d="M156 128 C 196 128, 196 62, 246 58 L 330 58" stroke={c(2)} />
+          <path className="rv-draw" pathLength={1} style={grow(0, 650)} d="M36 128 L 200 128" stroke={c(1)} />
+          <path className="rv-draw" pathLength={1} style={grow(1050, 550)} d="M330 128 C 372 128, 364 232, 404 232" stroke={c(5)} />
+          <path className="rv-draw" pathLength={1} style={grow(1550, 250)} d="M404 232 C 426 232, 424 204, 446 204" stroke={c(5)} />
+          <path className="rv-draw" pathLength={1} style={grow(1780, 800)} d="M446 204 C 480 204, 478 176, 516 176 L 628 176" stroke={c(6)} />
+          <path className="rv-draw" pathLength={1} style={grow(1780, 850)} d="M446 204 C 480 204, 478 230, 516 230 L 636 230" stroke={c(7)} />
+          <path className="rv-draw" pathLength={1} style={grow(1550, 1250)} d="M404 232 C 446 232, 440 284, 486 284 L 694 284" stroke={c(8)} />
+          <path className="rv-draw" pathLength={1} style={grow(620, 1300)} d="M200 128 L 596 128" stroke={c(4)} />
         </g>
-        <circle cx={330} cy={58} r={3} fill="#fff" />
-        <circle cx={596} cy={128} r={3} fill="#fff" />
-        <circle cx={628} cy={176} r={3} fill="#fff" />
-        <circle cx={636} cy={224} r={3} fill="#fff" />
-        <path d="M704 278 l-12 -8 v16 z" fill={c(8)} />
-        <g fill="none" stroke="#0d2118" strokeWidth={1.6} strokeDasharray="3 4" strokeLinecap="round">
-          <path d="M606 184 C 616 210, 626 244, 630 268" markerEnd="url(#arr)" />
-          <path d="M650 232 C 656 246, 658 256, 659 268" markerEnd="url(#arr)" />
+        <g className="rv-fade" style={grow(2500, 300)}>
+          <circle cx={330} cy={58} r={3} fill="#fff" />
+          <circle cx={596} cy={128} r={3} fill="#fff" />
+          <circle cx={628} cy={176} r={3} fill="#fff" />
+          <circle cx={636} cy={230} r={3} fill="#fff" />
+          <path d="M710 284 l-13 -11 v22 z" fill={c(8)} />
+        </g>
+        <g className="rv-fade" style={grow(2750, 500)} fill="none" stroke="#0d2118" strokeWidth={1.6} strokeDasharray="3 4" strokeLinecap="round">
+          <path d="M604 185 C 610 198, 610 208, 606 219" markerEnd="url(#arr)" />
+          <path d="M619 185 C 628 214, 634 248, 635 273" markerEnd="url(#arr)" />
+          <path d="M654 238 C 660 250, 661 260, 661 273" markerEnd="url(#arr)" />
         </g>
         <defs>
           <marker id="arr" viewBox="0 0 8 8" refX="6" refY="4" markerWidth="7" markerHeight="7" orient="auto">
             <path d="M1 1 L7 4 L1 7" fill="none" stroke="#0d2118" strokeWidth="1.4" />
           </marker>
         </defs>
-        {label(36, 94, "Australopiths", "afarensis", "upright apes, like Lucy")}
-        {label(250, 24, "Paranthropus", "boisei", "heavy-jawed side branch")}
-        {label(262, 94, "Homo erectus", "erectus", "first to leave Africa")}
-        {label(396, 256, "H. heidelbergensis", "heidelbergensis", "the likely common ancestor", "end")}
-        {label(524, 156, "Neanderthals", "neanderthal")}
-        {label(524, 206, "Denisovans", "denisovan")}
-        {label(524, 306, "Homo sapiens", "sapiens", "us")}
-        <text x={672} y={248} fontSize="11" fill="#586b61">
-          shared
-        </text>
-        <text x={672} y={261} fontSize="11" fill="#586b61">
-          DNA
-        </text>
+        {label(36, 94, "Australopiths", "afarensis", "upright apes, like Lucy", "start", 250)}
+        {label(250, 24, "Paranthropus", "boisei", "heavy-jawed side branch", "start", 850)}
+        {label(262, 94, "Homo erectus", "erectus", "first to leave Africa", "start", 950)}
+        {label(368, 250, "H. heidelbergensis", "heidelbergensis", "or something like it", "end", 1350)}
+        {label(524, 158, "Neanderthals", "neanderthal", undefined, "start", 2150)}
+        {label(524, 214, "Denisovans", "denisovan", undefined, "start", 2250)}
+        {label(524, 309, "Homo sapiens", "sapiens", "us", "start", 2050)}
+        <g className="rv-fade" style={grow(2950, 500)} fontSize="11" fill="#586b61">
+          <text x={672} y={248}>shared</text>
+          <text x={672} y={261}>DNA</text>
+        </g>
       </svg>
       </div>
       <figcaption className="mt-2 text-[12.5px] leading-relaxed text-[var(--faint)]">
@@ -167,13 +177,14 @@ function BushDiagram({ onOpen }: { onOpen: OpenFn }) {
 }
 
 function Lineup({ onOpen }: { onOpen: OpenFn }) {
+  const [ref, reveal] = useReveal<HTMLDivElement>();
   return (
     <div className="mt-20">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <h3 className="display text-[26px] text-[var(--ink)]">Nine relatives, drawn to the same scale</h3>
         <p className="text-[13px] text-[var(--faint)]">Oldest on the left. Click anyone to meet them.</p>
       </div>
-      <div className="thin-scroll mt-6 overflow-x-auto rounded-3xl border border-[var(--line)] bg-[var(--panel)]">
+      <div ref={ref} data-reveal={reveal} className="thin-scroll mt-6 overflow-x-auto rounded-3xl border border-[var(--line)] bg-[var(--panel)]">
         <div className="relative min-w-[980px] px-11 pb-2 pt-8">
           {[50, 100, 150].map((cm) => (
             <div
@@ -187,7 +198,7 @@ function Lineup({ onOpen }: { onOpen: OpenFn }) {
             </div>
           ))}
           <div className="relative grid grid-cols-9 items-end">
-            {CAST.map((id) => {
+            {CAST.map((id, i) => {
               const t = getTaxon(id)!;
               const color = taxonColor(id);
               return (
@@ -195,7 +206,8 @@ function Lineup({ onOpen }: { onOpen: OpenFn }) {
                   key={id}
                   type="button"
                   onClick={() => onOpen({ kind: "taxon", id })}
-                  className="group flex flex-col items-center px-1 text-center"
+                  style={grow(i * 90, 600)}
+                  className="rv-rise group flex flex-col items-center px-1 text-center"
                 >
                   <div className="flex items-end justify-center" style={{ height: 250 }}>
                     <Figure
@@ -251,6 +263,7 @@ const MOBILE_LABELS = new Set(["afarensis", "erectus", "neanderthal", "sapiens"]
 
 function BrainChart({ onOpen }: { onOpen: OpenFn }) {
   const [ref, width] = useMeasure<HTMLDivElement>();
+  const [seen, reveal] = useReveal<HTMLDivElement>();
   const H = 360;
   const m = { l: 46, r: 16, t: 20, b: 34 };
   const w = Math.max(320, width);
@@ -269,7 +282,8 @@ function BrainChart({ onOpen }: { onOpen: OpenFn }) {
           Each line is one species: how long it lasted, at its typical brain volume. The thin bar is the measured range.
         </p>
       </div>
-      <div ref={ref} className="mt-6 rounded-3xl border border-[var(--line)] bg-white p-3 sm:p-5">
+      <div ref={seen} data-reveal={reveal} className="mt-6 rounded-3xl border border-[var(--line)] bg-white p-3 sm:p-5">
+        <div ref={ref}>
         {width ? (
           <svg width={w} height={H} role="img" aria-label="Typical brain volume of each species through time" className="block">
             {[0, 400, 800, 1200, 1600].map((cc) => (
@@ -297,6 +311,7 @@ function BrainChart({ onOpen }: { onOpen: OpenFn }) {
                 {k === 0 ? "now" : formatKa(k)}
               </text>
             ))}
+            <g className="rv-sweep">
             {rows.map((t) => {
               const [lo, hi] = t.cranialCapacityCc!;
               const mean = skullParams(t.id).cc;
@@ -347,14 +362,16 @@ function BrainChart({ onOpen }: { onOpen: OpenFn }) {
                 </text>
               );
             })}
+            </g>
           </svg>
         ) : (
           <div style={{ height: H }} />
         )}
+        </div>
       </div>
       <p className="mt-3 text-[12.5px] text-[var(--faint)]">
-        The time axis is stretched toward the present, so the last 400,000
-        years take up as much room as the first five million. Two late
+        The time axis is stretched toward the present: the last 400,000 years
+        fill more than half of it. Two late
         species, <em>H. floresiensis</em> and <em>H. naledi</em>, kept small
         brains: size did not only go up.
       </p>

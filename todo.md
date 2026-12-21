@@ -31,6 +31,10 @@ Temporary working list. Delete this file once the items are done or moved to iss
 - "How evolution works" gains gene flow and speciation panels
 - Known-range glow on the globe, built from dated sites and routes, plus a pale glow for the ape population our lineage came from
 - Phone layout no longer wider than the screen (the "short version" diagram was stretching the page); popup pin icon redrawn
+- Globe rebuilt: satellite land with relief, mapped ice sheets for each ice age, a snowline that falls in the cold, sea ice, regions that spread overland, new route ribbons with travellers, zoom, hover notes and a map key
+- Timeline shows the ice ages, brightens the species alive now, and travels between chapters instead of jumping
+- Fact audit against the literature to 2026: 22 new sources, each checked on Crossref. Main changes: the Monte Verde and Yunxian disputes, fire-making at Barnham, the Penghu Denisovan, the 67.8-thousand-year-old stencil on Muna, the first *P. boisei* hand, Romania at 1.95 Ma, and date ranges for *H. erectus*, *H. antecessor*, *H. floresiensis* and Neanderthals
+- `npm run check:data` checks every internal reference
 
 ## Still to do
 
@@ -49,9 +53,10 @@ Temporary working list. Delete this file once the items are done or moved to iss
 
 ### Globe
 
-- **Ice sheets are a sketch.** The outlines are hand-simplified from Dyke 2004, Hughes et al. 2016 and Batchelor et al. 2019 and scaled with sea level, so every cold period gets the last glacial maximum's shape. The larger Eurasian ice of about 140 ka, mountain glaciers outside the Alps and Patagonia, and the real order of retreat are not shown.
+- **Older ice is uncertain.** Ice for the last 80 thousand years follows PaleoMIST and earlier ice ages follow Batchelor et al. 2019. Within an older ice age the edge simply pulls back as the sea rises, and before 800 thousand years the maps are borrowed. Mountain glaciers outside the mapped sheets are a rule of latitude and height.
+- **Vegetation does not change.** The land wears today’s colours, slightly drier in the cold. A green Sahara would be a good addition: it matters to several dispersals.
 - **Sea level before 800 thousand years ago** is scaled from the oxygen-isotope record and is rough; the globe now says so. Nothing is shown before 5.3 million years.
-- **Ranges are a sketch.** The glow is a patch around each dated site and along each route (`src/data/ranges.ts`), not a reconstructed range. The hand-placed patches for Neanderthals, African erectus and early sapiens should be checked, and other species may need some.
+- **Regions are reach, not range.** Each spreads a fixed distance overland from dated finds (`src/data/ranges.ts`, about 90 of them) and along routes. The find list should be checked by a specialist.
 - **Route direction and choice.** Routes stay on land, but each is still one plausible path.
 
 ### Skulls
@@ -78,4 +83,4 @@ Temporary working list. Delete this file once the items are done or moved to iss
 - Hover notes, the notebook, the quiz, the evolution panels and pinch-zoom on a real touch device
 - Sketchfab and OneZoom embeds for real visitors
 - Browsers other than Chromium
-- Frame rate on a low-end phone with the new shelf texture (4096 px wide)
+- Frame rate on a low-end phone. The globe lowers its resolution when frames run slow, but this has only been tried in software rendering

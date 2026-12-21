@@ -66,7 +66,7 @@ body {
 
 .hero-bg {
   background:
-    radial-gradient(900px 620px at 74% 44%, rgba(40, 190, 125, 0.2), transparent 62%),
+    radial-gradient(900px 620px at 74% 44%, rgba(40, 190, 140, 0.16), transparent 62%),
     radial-gradient(700px 500px at 0% 0%, rgba(25, 196, 111, 0.1), transparent 60%),
     linear-gradient(180deg, #06301f 0%, #04241a 100%);
 }
@@ -90,7 +90,90 @@ body {
   will-change: transform;
 }
 .globe-label:hover {
-  background: rgba(3, 30, 20, 0.9);
+  background: rgba(3, 30, 20, 0.95);
+  border-color: var(--c, #8ff0bd);
+}
+
+/* Follows the pointer over the globe: what is known from here. */
+.globe-tip {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 20;
+  display: grid;
+  gap: 3px;
+  max-width: 220px;
+  padding: 8px 11px;
+  border-radius: 12px;
+  font-size: 12px;
+  line-height: 1.35;
+  color: #eafff3;
+  background: rgba(3, 26, 18, 0.9);
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.35), inset 0 0 0 1px rgba(255, 255, 255, 0.12);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.15s ease;
+  will-change: transform;
+}
+.globe-tip b {
+  font-weight: 600;
+}
+.globe-tip small {
+  margin-top: -3px;
+  font-size: 11px;
+  color: rgba(234, 255, 243, 0.6);
+}
+.globe-tip span {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-style: italic;
+}
+.globe-tip i {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 99px;
+}
+
+/* Keeps the story text readable where the globe passes behind it. */
+.hero-scrim {
+  background: linear-gradient(180deg, transparent 72%, rgba(4, 36, 26, 0.82) 88%);
+}
+@media (min-width: 1024px) {
+  .hero-scrim {
+    background:
+      linear-gradient(90deg, rgba(5, 42, 29, 0.94) 0%, rgba(5, 42, 29, 0.8) 32%, rgba(5, 42, 29, 0) 52%),
+      linear-gradient(180deg, transparent 72%, rgba(4, 36, 26, 0.85) 90%);
+  }
+}
+
+/* A dash running along a route's colour chip. */
+.route-dash {
+  background: linear-gradient(90deg, var(--c) 0 40%, #fff 50%, var(--c) 60% 100%);
+  background-size: 260% 100%;
+  animation: route-run 1.6s linear infinite;
+}
+@keyframes route-run {
+  from {
+    background-position: 130% 0;
+  }
+  to {
+    background-position: -30% 0;
+  }
+}
+@keyframes slide-in {
+  from {
+    opacity: 0;
+    transform: translateX(14px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.slide-in {
+  animation: slide-in 0.45s cubic-bezier(0.2, 0.7, 0.2, 1) both;
 }
 
 .thin-scroll {
@@ -184,8 +267,67 @@ body {
     scroll-behavior: auto;
   }
   .fade-up,
+  .slide-in,
+  .route-dash,
   .drawer-in {
     animation: none;
+  }
+}
+
+/* Entrances for diagrams, played once by useReveal. --d is the delay, --l the length. */
+[data-reveal="wait"] .rv-draw {
+  opacity: 0;
+}
+[data-reveal="go"] .rv-draw {
+  stroke-dasharray: 1 2;
+  animation: rv-draw var(--l, 800ms) cubic-bezier(0.45, 0.05, 0.35, 1) var(--d, 0ms) both;
+}
+@keyframes rv-draw {
+  from {
+    opacity: 0;
+    stroke-dashoffset: 1;
+  }
+  4% {
+    opacity: 1;
+  }
+  to {
+    opacity: 1;
+    stroke-dashoffset: 0;
+  }
+}
+[data-reveal="wait"] .rv-fade,
+[data-reveal="wait"] .rv-rise {
+  opacity: 0;
+}
+[data-reveal="go"] .rv-fade {
+  animation: rv-fade var(--l, 500ms) ease-out var(--d, 0ms) both;
+}
+@keyframes rv-fade {
+  from {
+    opacity: 0;
+  }
+}
+[data-reveal="go"] .rv-rise {
+  animation: rv-rise var(--l, 600ms) cubic-bezier(0.2, 0.8, 0.2, 1) var(--d, 0ms) both;
+}
+@keyframes rv-rise {
+  from {
+    opacity: 0;
+    transform: translateY(26px);
+  }
+}
+[data-reveal="wait"] .rv-sweep {
+  clip-path: inset(-40px 100% -40px 0);
+}
+[data-reveal="go"] .rv-sweep {
+  animation: rv-sweep 2.1s cubic-bezier(0.5, 0, 0.3, 1) both;
+}
+@keyframes rv-sweep {
+  from {
+    clip-path: inset(-40px 100% -40px 0);
+  }
+  to {
+    clip-path: inset(-40px -40px -40px 0);
   }
 }
 
