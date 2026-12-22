@@ -125,11 +125,11 @@ export function Workspace({
                 <path d="M5 16.5c3-.2 4.6-1.6 6-4.2M11 12.3c1.2-2.4 3-4 6.5-4.3M11 12.3c1.6 1.2 3.4 1.7 6 1.5M11 12.3c.6 2.5 2.2 4.6 5.4 5.6" stroke="#8ff0bd" strokeWidth="1.7" fill="none" strokeLinecap="round" />
                 <circle cx="17.6" cy="8" r="1.7" fill="#8ff0bd" /><circle cx="17.2" cy="13.8" r="1.7" fill="#8ff0bd" /><circle cx="16.6" cy="18" r="1.7" fill="#8ff0bd" />
               </svg>
-              <span className="display text-[20px] text-[var(--ink)]">evo-viz</span>
+              <span className="display whitespace-nowrap text-[20px] text-[var(--ink)]">evo-viz</span>
             </Link>
-            <nav className="hidden items-center gap-0.5 xl:flex" aria-label="Sections">
+            <nav className="hidden items-center whitespace-nowrap xl:flex 2xl:gap-0.5" aria-label="Sections">
               {nav.map(([href, label]) => (
-                <Link key={href} href={href} className="rounded-full px-3 py-1.5 text-[13.5px] text-[var(--muted)] transition hover:bg-[var(--green-soft)] hover:text-[var(--ink)]">
+                <Link key={href} href={href} className="rounded-full px-2.5 py-1.5 text-[13.5px] text-[var(--muted)] transition 2xl:px-3 hover:bg-[var(--green-soft)] hover:text-[var(--ink)]">
                   {label}
                 </Link>
               ))}

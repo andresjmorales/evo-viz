@@ -85,9 +85,10 @@ export function Footer() {
           Digital Atlas of Ancient Life, Cornell (CC BY-NC-SA), embedded from
           Sketchfab; Smithsonian Human Origins Program scans are linked. The
           in-app skulls are procedural teaching models. Dates and brain
-          volumes are rounded mid-range figures from the cited literature. Sea
-          level is shown as it is today; during ice ages it was up to 120
-          metres lower, joining Java to Asia and New Guinea to Australia.
+          volumes are rounded mid-range figures from the cited literature. The
+          globe’s land is NASA’s Blue Marble over NOAA relief; its coasts follow
+          the sea-level record and its ice sheets follow Batchelor and
+          colleagues (2019) and the PaleoMIST model (Gowan and colleagues, 2021).
         </p>
       </div>
     </footer>

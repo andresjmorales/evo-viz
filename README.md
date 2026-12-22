@@ -4,14 +4,14 @@ An interactive atlas of human evolution: seven million years told on a globe you
 
 ## What you can do
 
-- **Play the story.** Eight chapters run on a 3D globe. Fossil sites light up when their fossils date from, and dispersal routes draw themselves as the clock moves. Drag the timeline, which doubles as a miniature family tree.
+- **Play the story.** Eight chapters run on a 3D globe. Dated sites light up, each species’ known region spreads out from its finds, and dispersal routes draw themselves as the clock moves. Hover the globe to see who lived where, zoom with Ctrl/⌘-scroll or the buttons, and drag the timeline, which doubles as a miniature family tree with the ice ages underneath.
 - **See the shape of it.** A simple branching diagram, nine relatives drawn to one scale, and a chart of brain size through time.
 - **Explore the family tree.** Every species on one timeline. Pinch or Ctrl/⌘-scroll to zoom into the crowded last half-million years. Interbreeding and proposed descent are drawn in.
 - **Handle the skulls.** Rotate a procedural skull for any species, set two side by side, or blend one into another.
 - **Check the evidence.** Each question carries a grade (Settled, Strong, Contested, Shaky, Speculative), the reason for it, and footnotes to papers, books, museums and lectures.
 - **Overlay Adam and Eve.** Compare where Swamidass, Craig, Kemp, Alexander, Walton and BioLogos would place a first couple, on the same timeline as the science.
 - **Learn the mechanism.** Four interactive panels (mutation, a Punnett square, natural selection, genetic drift) explain how evolution works, followed by twelve common questions answered directly.
-- **Watch the coasts move.** The globe redraws coastlines from measured sea-floor depth as sea level falls and rises, so Sundaland, Sahul and Beringia appear when they were dry. Water crossings on routes are dashed.
+- **Watch the coasts and the ice move.** Coastlines are redrawn from measured sea-floor depth as sea level falls and rises, so Sundaland, Sahul and Beringia appear when they were dry. Ice sheets grow and melt from published reconstructions, and mountain snow comes down in the cold. Water crossings on routes are dashed.
 - **Read climate and culture beside the species.** Under the family tree run a lane of tools and behaviours and the deep-sea climate record.
 - **See what is left in us.** How much Neanderthal and Denisovan DNA people carry by region, and what some of it does.
 - **Learn the methods.** Ten primers on dating, ancient DNA, diet, naming species and more, each tied to studies cited on the site.
@@ -34,6 +34,8 @@ Then open [http://localhost:3000](http://localhost:3000).
 
 ```bash
 npm run lint
+npm run check:data
+npm run check:routes
 npm run build
 ```
 
@@ -44,18 +46,24 @@ npm run build
 - `src/lib/timeStore.ts` is the shared clock; the globe reads it every frame without re-rendering React
 - `src/lib/skull.ts` generates skulls from a dozen proportions per species (signed-distance field, meshed with surface nets in a web worker); bone grain and sutures are added in the shader
 - `src/components/Popups.tsx` provides hover notes and automatic linking of names and glossary terms in prose; `src/data/glossary.ts` holds the definitions
-- `src/components/Globe.tsx` draws Natural Earth coastlines to a texture and animates routes and sites
+- `src/components/Globe.tsx` runs the globe; its shaders are in `src/lib/globe/shaders.ts`. Sea, land, ice, snow and species regions are all worked out per pixel from a few data textures
+- `src/lib/regions.ts` spreads each species’ region overland from its dated finds (a shortest-path search in a web worker); the finds are in `src/data/ranges.ts`
+- `src/data/ice.ts` decides which ice maps to show at a given moment
+- `src/data/story.ts` holds the chapters and the camera’s path
 
 ## Data and checks
 
-- `public/geo/shelf.png` encodes sea-floor depth down to 140 m, derived from NOAA ETOPO2v2 (public domain)
+- `public/geo/*.webp` and `*.png` are built by `scripts/build-globe.py`, which lists where to download the sources: NASA Blue Marble (land colour), NOAA ETOPO (relief and sea depth), Batchelor et al. 2019 and PaleoMIST (Gowan et al. 2021) for ice, and Natural Earth
+- `public/geo/land-50m.json` is used by the route check only
 - `src/data/climate.json` holds the LR04 benthic oxygen-isotope stack (Lisiecki & Raymo 2005) and the Spratt & Lisiecki (2016) sea-level stack
 - Inline citations are written as `[@source-id]` in the data and rendered as numbered footnotes
+- `npm run check:data` fails if the data cites a source, species, site or fossil that does not exist
 - `npm run check:routes` fails if any dispersal route crosses water outside a crossing marked in its `sea` field
 
 ## Image and 3D sources
 
-- Coastlines: [Natural Earth](https://www.naturalearthdata.com/) via `world-atlas` (public domain)
+- Land: [NASA Blue Marble](https://visibleearth.nasa.gov/collection/1484/blue-marble) and [NOAA ETOPO](https://www.ncei.noaa.gov/products/etopo-global-relief-model) (public domain); lakes and coastlines: [Natural Earth](https://www.naturalearthdata.com/) (public domain)
+- Ice sheets: Batchelor et al. 2019 and [PaleoMIST 1.0](https://doi.org/10.1594/PANGAEA.905800) (Gowan et al. 2021)
 - Silhouettes: [PhyloPic](https://www.phylopic.org/), mostly T. Michael Keesey (public domain); see `public/figures/CREDITS.md`
 - Scanned casts: [Digital Atlas of Ancient Life](https://www.digitalatlasofancientlife.org/vc/chordata/mammals/hominids/) (Cornell; Sketchfab; mostly CC BY-NC-SA), loaded on request
 - The tree-of-life explorer is embedded from [OneZoom](https://www.onezoom.org/) on request

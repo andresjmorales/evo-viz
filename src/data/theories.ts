@@ -100,7 +100,7 @@ export const theories: Theory[] = [
     ],
     critiques: [
       "H. heidelbergensis may not be a single species or the LCA.",
-      "Yunxian 2025 deepens and reshuffles splits, which moves the target.",
+      "The dates of the splits keep moving: the Yunxian skulls alone have gone from about 1 million to 1.77 million years, and from our side of the tree to erectus.",
       "Archaeology is a blunt instrument for “rational soul.”",
       "A 750-ka Adam is remote from a plain reading of Genesis genealogies.",
     ],

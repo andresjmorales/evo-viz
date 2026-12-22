@@ -7,8 +7,6 @@ export interface Chapter {
   body: string;
   taxonIds: string[];
   claimId?: string;
-  /** Where the globe should look: [lat, lon]. */
-  focus: [number, number];
 }
 
 export const CHAPTERS: Chapter[] = [
@@ -17,10 +15,9 @@ export const CHAPTERS: Chapter[] = [
     ka: 7200,
     kicker: "7 million years ago",
     title: "An African ape stands apart",
-    body: "Our lineage and the chimpanzee lineage part ways somewhere in Africa. The first candidates on our side are scraps: a crushed skull from Chad, a thigh bone from Kenya. Whether they walked upright is still argued.",
+    body: "Our lineage and the chimpanzee lineage part ways somewhere in Africa. The first candidates on our side are scraps: a crushed skull from Chad, a thigh bone from Kenya. How upright they walked is still argued.",
     taxonIds: ["sahelanthropus", "orrorin"],
     claimId: "sahel-hominin",
-    focus: [8, 24],
   },
   {
     id: "walk",
@@ -30,7 +27,6 @@ export const CHAPTERS: Chapter[] = [
     body: "Long before big brains, there are upright bodies. Ardi still has a grasping foot. A million years later Lucy’s species leaves human-like footprints in volcanic ash at Laetoli, with a brain no bigger than a chimpanzee’s.",
     taxonIds: ["ardipithecus", "anamensis", "afarensis"],
     claimId: "bipedalism-first",
-    focus: [4, 36],
   },
   {
     id: "bush",
@@ -40,7 +36,6 @@ export const CHAPTERS: Chapter[] = [
     body: "Several kinds of hominin now share Africa. Heavy-jawed Paranthropus chews tough plants. Early Homo has smaller teeth, a somewhat larger brain, and stone tools. Several branches of the family are alive at once.",
     taxonIds: ["africanus", "boisei", "robustus", "habilis", "rudolfensis"],
     claimId: "early-homo-mess",
-    focus: [-6, 32],
   },
   {
     id: "leave",
@@ -50,7 +45,6 @@ export const CHAPTERS: Chapter[] = [
     body: "Homo erectus has long legs, a large body and a taste for travel. Within a couple of hundred thousand years its relatives are in Georgia, then Java and China. It is the first hominin at home on more than one continent, and it lasts well over a million years.",
     taxonIds: ["erectus"],
     claimId: "out-of-africa-1",
-    focus: [24, 62],
   },
   {
     id: "brains",
@@ -60,7 +54,6 @@ export const CHAPTERS: Chapter[] = [
     body: "Brains pass 1,100 cubic centimetres. People with handaxes, spears and fire push into ice-age Europe. Somewhere in this poorly sorted crowd, often labelled Homo heidelbergensis, are the ancestors of Neanderthals, Denisovans and ourselves.",
     taxonIds: ["antecessor", "heidelbergensis"],
     claimId: "heidelberg-real",
-    focus: [34, 20],
   },
   {
     id: "several",
@@ -70,7 +63,6 @@ export const CHAPTERS: Chapter[] = [
     body: "At least five kinds of human are alive at once. Neanderthals hold western Eurasia and Denisovans the east. Small-brained Homo naledi lives in southern Africa and tiny Homo floresiensis on an Indonesian island. In Africa, the earliest Homo sapiens appear.",
     taxonIds: ["neanderthal", "denisovan", "sapiens", "naledi", "floresiensis"],
     claimId: "denisovan-distinct",
-    focus: [30, 62],
   },
   {
     id: "meet",
@@ -80,7 +72,6 @@ export const CHAPTERS: Chapter[] = [
     body: "One expansion of Homo sapiens spreads along Asia’s southern coast to Australia and north into Europe and Siberia. Along the way they meet Neanderthals and Denisovans and have children with them. Most people alive today still carry that DNA.",
     taxonIds: ["sapiens", "neanderthal", "denisovan"],
     claimId: "introgression",
-    focus: [16, 96],
   },
   {
     id: "alone",
@@ -90,7 +81,6 @@ export const CHAPTERS: Chapter[] = [
     body: "Neanderthals fade out by about 40 thousand years ago and Denisovans soon after. Sapiens cross Beringia, run the length of the Americas, and finally sail to the far Pacific islands. For the first time in millions of years there is only one kind of human.",
     taxonIds: ["sapiens"],
     claimId: "neanderthal-extinction",
-    focus: [28, -122],
   },
 ];
 
@@ -142,3 +132,42 @@ export const GENE_FLOW: GeneFlow[] = [
     claimId: "denisovan-distinct",
   },
 ];
+
+/**
+ * Where the camera sits as the story runs. Each shot starts at `ka` and holds
+ * until the next. `zoom` 1 shows the whole globe; larger moves in.
+ */
+export interface Shot {
+  ka: number;
+  at: [number, number];
+  zoom: number;
+}
+
+export const SHOTS: Shot[] = [
+  { ka: 7200, at: [8, 24], zoom: 1.12 },
+  { ka: 4500, at: [3, 35], zoom: 1.4 },
+  { ka: 2800, at: [-8, 31], zoom: 1.34 },
+  { ka: 1950, at: [22, 48], zoom: 1.1 },
+  { ka: 1650, at: [20, 88], zoom: 1.1 },
+  { ka: 1150, at: [30, 38], zoom: 1.06 },
+  { ka: 800, at: [38, 16], zoom: 1.24 },
+  { ka: 330, at: [28, 52], zoom: 1.0 },
+  { ka: 165, at: [38, 62], zoom: 1.06 },
+  { ka: 72, at: [14, 72], zoom: 1.08 },
+  { ka: 57, at: [2, 108], zoom: 1.12 },
+  { ka: 50, at: [40, 34], zoom: 1.18 },
+  { ka: 41, at: [46, 92], zoom: 1.06 },
+  { ka: 31, at: [58, 160], zoom: 1.1 },
+  { ka: 23.5, at: [52, -132], zoom: 1.12 },
+  { ka: 16.4, at: [12, -88], zoom: 1.04 },
+  { ka: 13.2, at: [46, -104], zoom: 1.16 },
+  { ka: 10.5, at: [40, 30], zoom: 1.04 },
+  { ka: 4, at: [-4, 165], zoom: 1.06 },
+  { ka: 1.4, at: [-8, -165], zoom: 1.0 },
+];
+
+export function shotIndexForKa(ka: number): number {
+  let idx = 0;
+  for (let i = 0; i < SHOTS.length; i++) if (ka <= SHOTS[i].ka) idx = i;
+  return idx;
+}

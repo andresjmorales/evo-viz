@@ -10,7 +10,7 @@ export const migrations: Migration[] = [
     id: "ooa1",
     taxonId: "erectus",
     label: "Out of Africa I: to the Caucasus",
-    startKa: 1950,
+    startKa: 2000,
     endKa: 1780,
     path: [
       [3.95, 36.2],
@@ -31,8 +31,8 @@ export const migrations: Migration[] = [
     ],
     status: "strong",
     notes:
-      "Dmanisi, Georgia, at about 1.8 million years is the best-dated early exit. The people were small-brained and erectus-grade.",
-    sourceIds: ["lordkipanidze-2013", "anton-2003"],
+      "Dmanisi, Georgia, at about 1.8 million years is the oldest exit with bones to show for it. Butchery marks in Romania say someone was already in Europe by 1.95 million.[@curran-2025] The people were small-brained and erectus-grade.",
+    sourceIds: ["lordkipanidze-2013", "curran-2025", "anton-2003"],
   },
   {
     id: "erectus-java",
@@ -91,8 +91,8 @@ export const migrations: Migration[] = [
     ],
     status: "contested",
     notes:
-      "Stone tools on the Loess Plateau reach 2.1 million years,[@zhu-2018] which if right puts hominins in China before the Dmanisi fossils. The famous Zhoukoudian (“Peking Man”) fossils are much younger, about 780 to 400 thousand years.",
-    sourceIds: ["zhu-2018", "anton-2003"],
+      "Stone tools on the Loess Plateau reach 2.1 million years,[@zhu-2018] which if right puts hominins in China before the Dmanisi fossils. The skulls from Yunxian on the Han River were re-dated in 2026 to about 1.77 million.[@tu-2026] The famous Zhoukoudian (“Peking Man”) fossils are much younger, about 780 to 400 thousand years.",
+    sourceIds: ["zhu-2018", "tu-2026", "anton-2003"],
   },
   {
     id: "flores",
@@ -114,8 +114,8 @@ export const migrations: Migration[] = [
     sea: [2, 3, 4, 6],
     status: "contested",
     notes:
-      "Stone tools put hominins on Flores by a million years ago[@brumm-2010] and small-bodied fossils by 700 thousand.[@van-den-bergh-2016] Flores was never joined to the mainland: the dashed stretches are sea crossings that stayed open even at the lowest sea levels. Whether the ancestor was erectus or something more primitive is open.",
-    sourceIds: ["brumm-2010", "van-den-bergh-2016", "brown-2004"],
+      "Stone tools put hominins on Flores by a million years ago[@brumm-2010] and small-bodied fossils by 700 thousand.[@van-den-bergh-2016] Flores was never joined to the mainland: the dashed stretches are sea crossings that stayed open even at the lowest sea levels. Sulawesi, another island beyond deep water, was reached at least as early.[@hakim-2025] Whether the ancestor was erectus or something more primitive is open.",
+    sourceIds: ["brumm-2010", "van-den-bergh-2016", "hakim-2025", "brown-2004"],
   },
   {
     id: "first-europeans",
@@ -143,8 +143,8 @@ export const migrations: Migration[] = [
     sea: [4],
     status: "contested",
     notes:
-      "Hominins are in Spain by 1.2 million years at Sima del Elefante,[@carbonell-2008] and Homo antecessor by about 850 thousand. The route and the parent population are inferred.",
-    sourceIds: ["carbonell-2008", "welker-2020", "stringer-2016"],
+      "Stone tools are at Korolevo in Ukraine by 1.4 million years,[@garba-2024] and at Sima del Elefante in Spain a jaw and part of a face are 1.4 to 1.1 million years old, from a people nearer to erectus than to antecessor.[@carbonell-2008,huguet-2025] Homo antecessor itself follows at 900 to 800 thousand. The east-to-west road is inferred.",
+    sourceIds: ["garba-2024", "carbonell-2008", "huguet-2025", "welker-2020"],
   },
   {
     id: "heidelberg-europe",
@@ -280,8 +280,8 @@ export const migrations: Migration[] = [
     sea: [13, 17],
     status: "contested",
     notes:
-      "The fossils are from Siberia,[@reich-2010] the Tibetan Plateau[@chen-2019] and, far to the south, a molar from Laos.[@demeter-2022] Beyond that the line is drawn from DNA: Papuans and Aboriginal Australians carry Denisovan ancestry from populations that lived far from Denisova Cave.[@jacobs-2019] The line stops at the edge of the ice-age mainland because nobody knows whether Denisovans crossed the deep water beyond it.",
-    sourceIds: ["reich-2010", "chen-2019", "demeter-2022", "jacobs-2019"],
+      "The fossils are from Siberia,[@reich-2010] the Tibetan Plateau,[@chen-2019] the sea bed off Taiwan[@tsutaya-2025] and, far to the south, a molar from Laos.[@demeter-2022] Beyond that the line is drawn from DNA: Papuans and Aboriginal Australians carry Denisovan ancestry from populations that lived far from Denisova Cave.[@jacobs-2019] The line stops at the edge of the ice-age mainland because nobody knows whether Denisovans crossed the deep water beyond it.",
+    sourceIds: ["reich-2010", "chen-2019", "tsutaya-2025", "demeter-2022", "jacobs-2019"],
   },
   {
     id: "denisovan-harbin",
@@ -557,8 +557,8 @@ export const migrations: Migration[] = [
     sea: [2],
     status: "contested",
     notes:
-      "Entry from Siberia across Beringia, dry land when seas were low, is settled. The date is not: footprints at White Sands point to people south of the ice by 23 to 21 thousand years ago,[@bennett-2021,pigati-2023] and Cooper’s Ferry is about 16 thousand.[@davis-2019] The line follows the Pacific coast, along the edge of the Cordilleran ice, now drawn on the globe. Dated boulders and bedrock show that stretches of that coast were free of ice by about 17 to 16 thousand years ago,[@lesnek-2018] while the inland corridor between the two great ice sheets became passable only later. How anyone was south of the ice by 23 thousand years ago is one of the open puzzles.",
-    sourceIds: ["bennett-2021", "pigati-2023", "davis-2019", "bergstrom-2021", "lesnek-2018"],
+      "Entry from Siberia across Beringia, dry land when seas were low, is settled. The date is not: footprints at White Sands point to people south of the ice by 23 to 21 thousand years ago,[@bennett-2021,pigati-2023,holliday-2025] and Cooper’s Ferry is about 16 thousand.[@davis-2019] The line follows the Pacific coast along the edge of the Cordilleran ice. Dated boulders and bedrock show that stretches of that coast were free of ice by about 17 to 16 thousand years ago,[@lesnek-2018] while the inland corridor between the two great ice sheets became passable only later. How anyone was south of the ice by 23 thousand years ago is one of the open puzzles.",
+    sourceIds: ["bennett-2021", "pigati-2023", "holliday-2025", "davis-2019", "bergstrom-2021", "lesnek-2018"],
   },
   {
     id: "ice-free-corridor",
@@ -580,8 +580,8 @@ export const migrations: Migration[] = [
     ],
     status: "contested",
     notes:
-      "As the Laurentide and Cordilleran ice sheets melted apart, a strip of land opened between them along the eastern foot of the Rockies. Ancient DNA from lake sediments shows plants and animals could live along its whole length only from about 12.6 thousand years ago,[@pedersen-2016] which is too late for the first Americans, who were already in South America by then.[@dillehay-2008] The corridor may still have carried later movements of people and animals in both directions.",
-    sourceIds: ["pedersen-2016", "dillehay-2008"],
+      "As the Laurentide and Cordilleran ice sheets melted apart, a strip of land opened between them along the eastern foot of the Rockies. Ancient DNA from lake sediments shows plants and animals could live along its whole length only from about 12.6 thousand years ago,[@pedersen-2016] which is too late for the first Americans, who were already south of the ice at Cooper’s Ferry by about 16 thousand.[@davis-2019] The corridor may still have carried later movements of people and animals in both directions.",
+    sourceIds: ["pedersen-2016", "davis-2019"],
   },
   {
     id: "south-america",
@@ -620,10 +620,10 @@ export const migrations: Migration[] = [
       [-38.5, -72.5],
       [-41.5, -73.2],
     ],
-    status: "strong",
+    status: "contested",
     notes:
-      "Monte Verde in southern Chile is occupied by about 14.5 thousand years ago,[@dillehay-2008] so the whole length of the Americas was crossed quickly.",
-    sourceIds: ["dillehay-2008", "bergstrom-2021"],
+      "The timing rests on Monte Verde in southern Chile, long accepted at about 14.5 thousand years.[@dillehay-2008] In 2026 a study of the ash and gravel beneath it argued the camp is no more than about 8 thousand years old,[@surovell-2026] and others who know the site answered that it misreads the layers.[@waters-2026] If the old date holds, the length of the Americas was crossed fast. If it falls, people still reach the far south by about 13 thousand.",
+    sourceIds: ["dillehay-2008", "surovell-2026", "waters-2026", "bergstrom-2021"],
   },
   {
     id: "pacific",

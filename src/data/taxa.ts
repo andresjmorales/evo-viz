@@ -17,14 +17,13 @@ export const taxa: Taxon[] = [
     summary:
       "One of the oldest fossils argued to sit on the human side of the chimpanzee–human split. The crushed cranium from Chad mixes a relatively flat face with a very small brain. Whether it walked upright, and whether it is a hominin at all, is still argued.",
     anatomy:
-      "Brain size in the ape range. The cranium is distorted, and a forward-placed foramen magnum was the first hint of upright walking.[@brunet-2002] A thigh bone and two forearm bones from the same site, published in 2022, were argued to show habitual bipedalism with some climbing;[@daver-2022] others doubt that the femur belongs to the same species or that it shows bipedalism at all.",
+      "Brain size in the ape range. The cranium is distorted, and a forward-placed foramen magnum was the first hint of upright walking.[@brunet-2002] A thigh bone and two forearm bones from the same site, published in 2022, were argued to show habitual bipedalism with some climbing;[@daver-2022] others doubted that the femur belongs to the same species or shows bipedalism at all. A 2026 study found a femoral tubercle on it, an anchor for a ligament that steadies the hip in upright walking.[@williams-2026]",
     behavior:
       "Unknown. Environment reconstructions point to a mosaic of woodland, grassland, and water.",
     discovery:
       "Announced in 2002 by Michel Brunet’s team[@brunet-2002] from Toros-Menalla, Djurab Desert, Chad. The nickname Toumaï means “hope of life” in the local Daza language.",
     claimIds: ["sahel-hominin", "bipedalism-first"],
     fossilIds: ["tm266"],
-    migrationIds: [],
     morph: {
       vault: 0.12,
       brow: 0.85,
@@ -54,7 +53,6 @@ export const taxa: Taxon[] = [
       "Described in 2001 by Senut, Pickford and colleagues from the Lukeino Formation, Kenya.[@senut-2001]",
     claimIds: ["bipedalism-first"],
     fossilIds: [],
-    migrationIds: [],
     morph: {
       vault: 0.15,
       brow: 0.7,
@@ -87,7 +85,6 @@ export const taxa: Taxon[] = [
       "First teeth in the 1990s; the ARA-VP-6/500 skeleton published in a 2009 Science package led by Tim White, Gen Suwa, and C. Owen Lovejoy.[@white-2009]",
     claimIds: ["bipedalism-first", "not-a-chimp"],
     fossilIds: ["ardi"],
-    migrationIds: [],
     morph: {
       vault: 0.18,
       brow: 0.55,
@@ -118,7 +115,6 @@ export const taxa: Taxon[] = [
       "Named by Meave Leakey and colleagues in 1995 from Kanapoi and Allia Bay; later linked to remains at Woranso-Mille.",
     claimIds: ["bipedalism-first"],
     fossilIds: [],
-    migrationIds: [],
     morph: {
       vault: 0.22,
       brow: 0.6,
@@ -152,7 +148,6 @@ export const taxa: Taxon[] = [
       "Lucy (AL 288-1) found at Hadar in 1974 by Donald Johanson’s team. The species was named in 1978; the “First Family” and Dikika child expanded the sample.[@johanson-1976]",
     claimIds: ["bipedalism-first", "lucy-ancestor", "tools-who"],
     fossilIds: ["lucy", "laetoli"],
-    migrationIds: [],
     morph: {
       vault: 0.28,
       brow: 0.58,
@@ -167,8 +162,9 @@ export const taxa: Taxon[] = [
     id: "africanus",
     name: "Australopithecus africanus",
     nickname: "Taung Child’s species",
-    rangeStartKa: 3300,
+    rangeStartKa: 3600,
     rangeEndKa: 2100,
+    rangeStartUncertain: true,
     lane: 1,
     color: "#c9a36a",
     cranialCapacityCc: [400, 550],
@@ -178,12 +174,11 @@ export const taxa: Taxon[] = [
       "The first australopith ever named. South African cave sites yielded the Taung Child and “Mrs Ples.” Africanus is more rounded in the vault than afarensis and is a candidate ancestor of Homo, or a side branch, depending on the tree.",
     anatomy:
       "Less prognathic than afarensis, slightly larger brain, human-like deciduous teeth in Taung. Postcrania still mix climbing and walking.",
-    behavior: "Cave taphonomy is messy: many individuals were leopard or bird prey.",
+    behavior: "Many of the bones reached the caves as the prey of leopards and birds. That also makes them hard to date: buried-quartz ages put the main Sterkfontein deposit at 3.4 to 3.6 million years,[@granger-2022] a million years older than the animal fossils had suggested, and the two have not been reconciled.",
     discovery:
       "Raymond Dart named the Taung Child in 1925.[@dart-1925] Acceptance took decades, partly because the Piltdown forgery, not exposed until 1953, had persuaded British anatomists that a large brain came before an upright, human-like face and teeth.",
     claimIds: ["lucy-ancestor"],
     fossilIds: ["taung", "mrs-ples"],
-    migrationIds: [],
     morph: {
       vault: 0.34,
       brow: 0.5,
@@ -213,7 +208,6 @@ export const taxa: Taxon[] = [
     discovery: "Lee Berger’s son Matthew found the first fossil, a collarbone, at Malapa in 2008.[@berger-2010]",
     claimIds: ["lucy-ancestor", "early-homo-mess"],
     fossilIds: [],
-    migrationIds: [],
     morph: {
       vault: 0.36,
       brow: 0.42,
@@ -238,14 +232,13 @@ export const taxa: Taxon[] = [
     summary:
       "An East African “robust” australopith with a huge sagittal crest, flaring cheekbones, and molar teeth like millstones. DNA does not exist. It is a specialist side branch that overlapped in time and place with early Homo and left no descendants.",
     anatomy:
-      "Hyper-robust chewing complex. Brain still ~500 cc. Postcrania, where known, are bipedal.",
+      "Hyper-robust chewing complex. Brain still ~500 cc. A partial skeleton from Koobi Fora, described in 2025, gave the species its first hand and foot: a powerful grip something like a gorilla’s with a human-like thumb, and a foot built for walking upright.[@mongle-2025]",
     behavior:
       "Stable-isotope work suggests a diet heavy in C4 resources[@cerling-2011] (grasses, sedges, or animals that ate them), so hard nuts were at most part of the menu. The nickname is partly misleading.",
     discovery:
       "OH 5 (“Zinjanthropus”) found by Mary Leakey at Olduvai in 1959; later reassigned to Paranthropus/Australopithecus boisei.",
     claimIds: ["paranthropus-side"],
     fossilIds: ["oh5"],
-    migrationIds: [],
     morph: {
       vault: 0.3,
       brow: 0.75,
@@ -274,7 +267,6 @@ export const taxa: Taxon[] = [
     discovery: "Named by Robert Broom in 1938 from Kromdraai.",
     claimIds: ["paranthropus-side"],
     fossilIds: [],
-    migrationIds: [],
     morph: {
       vault: 0.32,
       brow: 0.7,
@@ -303,12 +295,11 @@ export const taxa: Taxon[] = [
     anatomy:
       "OH 7’s reconstructed jaw is surprisingly primitive and long. Cranial capacity overlaps late australopiths and early erectus. Limb proportions still relatively long-armed.",
     behavior:
-      "Oldowan cores and flakes appear in East Africa by ~2.6 Ma, slightly before most habilis fossils. Tool use is inferred for most specimens.",
+      "Oldowan cores and flakes appear in East Africa by 2.6 Ma or a little earlier, before the oldest habilis fossils. Tool use is inferred for most specimens.",
     discovery:
       "Named in 1964 by Louis Leakey, Phillip Tobias, and John Napier, expanding the definition of Homo to include a smaller brain if tools were present.[@leakey-1964]",
     claimIds: ["early-homo-mess", "tools-who"],
     fossilIds: ["oh7", "knm-er-1813"],
-    migrationIds: [],
     morph: {
       vault: 0.42,
       brow: 0.48,
@@ -339,7 +330,6 @@ export const taxa: Taxon[] = [
       "1470 found in 1972; the species name was proposed by Alexeev and later revived as samples grew.",
     claimIds: ["early-homo-mess"],
     fossilIds: [],
-    migrationIds: [],
     morph: {
       vault: 0.48,
       brow: 0.45,
@@ -354,7 +344,7 @@ export const taxa: Taxon[] = [
     id: "erectus",
     name: "Homo erectus",
     nickname: "includes African “ergaster” for many authors",
-    rangeStartKa: 1900,
+    rangeStartKa: 2000,
     rangeEndKa: 110,
     rangeEndUncertain: true,
     lane: 4,
@@ -362,10 +352,10 @@ export const taxa: Taxon[] = [
     parentId: "habilis",
     cranialCapacityCc: [600, 1250],
     heightCm: [145, 185],
-    sites: ["koobi-fora", "dmanisi", "zhoukoudian", "trinil"],
+    sites: ["koobi-fora", "dmanisi", "yunxian", "zhoukoudian", "trinil"],
     regions: ["Africa", "Georgia", "East Asia", "Southeast Asia"],
     summary:
-      "The first hominin with a basically human body plan and the first to leave Africa in a big way. From Dmanisi at 1.8 Ma to late Indonesian and Chinese fossils, erectus is a long-lived, geographically sprawling grade. Whether African fossils should be called H. ergaster is taxonomic taste.",
+      "The first hominin with a basically human body plan and the first to leave Africa in a big way. From a child’s braincase about 2 million years old at Drimolen in South Africa,[@herries-2020] through Dmanisi at 1.8 Ma, to late Indonesian and Chinese fossils, erectus is a long-lived, geographically sprawling grade. Whether African fossils should be called H. ergaster is taxonomic taste.",
     anatomy:
       "Long legs, barrel-ish chest, projecting nose in later forms, thick brow, receding forehead, no chin. Brain size increases through time. The Nariokotome boy (WT 15000) is the iconic adolescent skeleton.",
     behavior:
@@ -373,8 +363,7 @@ export const taxa: Taxon[] = [
     discovery:
       "Eugène Dubois found the Trinil skullcap on Java in 1891. African fossils (Turkana, Olduvai) later filled in the origin story.",
     claimIds: ["out-of-africa-1", "fire", "erectus-one-species"],
-    fossilIds: ["nariokotome", "dmanisi", "peking"],
-    migrationIds: ["ooa1"],
+    fossilIds: ["nariokotome", "dmanisi", "peking", "yunxian"],
     morph: {
       vault: 0.55,
       brow: 0.82,
@@ -389,7 +378,7 @@ export const taxa: Taxon[] = [
     id: "floresiensis",
     name: "Homo floresiensis",
     nickname: "Hobbit",
-    rangeStartKa: 190,
+    rangeStartKa: 700,
     rangeEndKa: 50,
     rangeStartUncertain: true,
     lane: 4,
@@ -400,14 +389,13 @@ export const taxa: Taxon[] = [
     sites: ["liang-bua"],
     regions: ["Flores, Indonesia"],
     summary:
-      "A tiny Late Pleistocene hominin from Flores with a chimpanzee-sized brain and a unique mix of primitive and derived traits. Island dwarfism from an erectus-like ancestor is the leading idea; a more primitive origin is still on the table. Pathological modern human is no longer a serious model.",
+      "A tiny hominin from the island of Flores with a chimpanzee-sized brain and a unique mix of primitive and derived traits. Island dwarfism from an erectus-like ancestor is the leading idea; a more primitive origin is still on the table. Pathological modern human is no longer a serious model.",
     anatomy:
       "LB1 skull ~426 cc, short legs, unusual wrist and shoulder, large feet. Stone tools at the site are simple flakes.",
-    behavior: "Shared Flores with dwarf elephant-like Stegodon, giant rats and Komodo dragons. The species’ bones are 100 to 60 thousand years old and its tools 190 to 50 thousand.[@sutikna-2016]",
+    behavior: "Shared Flores with dwarf elephant-like Stegodon, giant rats and Komodo dragons. At Liang Bua the species’ bones are 100 to 60 thousand years old and its tools 190 to 50 thousand.[@sutikna-2016] Teeth and part of a jaw from Mata Menge, 70 kilometres away, show people just as small on the island 700 thousand years ago.[@van-den-bergh-2016]",
     discovery: "Described in 2004 by Brown, Morwood and colleagues from Liang Bua cave.[@brown-2004]",
     claimIds: ["island-dwarfs"],
     fossilIds: ["lb1"],
-    migrationIds: [],
     morph: {
       vault: 0.4,
       brow: 0.55,
@@ -439,7 +427,6 @@ export const taxa: Taxon[] = [
       "Announced in 2015 by Lee Berger and the Rising Star team.[@berger-2015] Direct dates in 2017 placed it shockingly recently, between 335 and 236 thousand years ago.[@dirks-2017]",
     claimIds: ["naledi-recent", "naledi-burial"],
     fossilIds: ["naledi-dinaledi"],
-    migrationIds: [],
     morph: {
       vault: 0.44,
       brow: 0.5,
@@ -453,8 +440,9 @@ export const taxa: Taxon[] = [
   {
     id: "antecessor",
     name: "Homo antecessor",
-    rangeStartKa: 1200,
-    rangeEndKa: 800,
+    rangeStartKa: 950,
+    rangeEndKa: 770,
+    rangeStartUncertain: true,
     lane: 5,
     color: "#7d8b6a",
     parentId: "erectus",
@@ -466,11 +454,10 @@ export const taxa: Taxon[] = [
     anatomy:
       "Modern-like midface projection, still robust elsewhere. Adolescent specimen ATD6-69 is the face people remember.",
     behavior:
-      "Cut marks on hominin bones at the site are widely read as cannibalism. As at the older Sima del Elefante site nearby,[@carbonell-2008] the stone tools are simple cores and flakes, without handaxes.",
+      "Cut marks on hominin bones at the site are widely read as cannibalism. As at the older Sima del Elefante site nearby,[@carbonell-2008] the stone tools are simple cores and flakes, without handaxes. A piece of face found there in 2022, 1.4 to 1.1 million years old, seems to belong to an earlier people closer to erectus.[@huguet-2025]",
     discovery: "Named in 1997 by Bermúdez de Castro, Arsuaga, Carbonell and colleagues.",
     claimIds: ["heidelberg-real"],
     fossilIds: [],
-    migrationIds: [],
     morph: {
       vault: 0.62,
       brow: 0.65,
@@ -506,7 +493,6 @@ export const taxa: Taxon[] = [
       "Mauer sand pit, Germany, 1907–1908. The species has been repeatedly redefined as samples and dates improved.",
     claimIds: ["heidelberg-real", "lca-neand-sapiens", "craig-adam"],
     fossilIds: ["mauer", "kabwe", "bodo"],
-    migrationIds: ["acheulean-spread"],
     morph: {
       vault: 0.7,
       brow: 0.78,
@@ -521,7 +507,7 @@ export const taxa: Taxon[] = [
     id: "neanderthal",
     name: "Homo neanderthalensis",
     nickname: "Neanderthals",
-    rangeStartKa: 400,
+    rangeStartKa: 430,
     rangeEndKa: 40,
     rangeStartUncertain: true,
     lane: 6,
@@ -529,7 +515,7 @@ export const taxa: Taxon[] = [
     parentId: "heidelbergensis",
     cranialCapacityCc: [1200, 1750],
     heightCm: [155, 168],
-    sites: ["neander", "feldhofer", "shanidar", "vindija", "altai"],
+    sites: ["atapuerca", "feldhofer", "shanidar", "vindija", "denisova"],
     regions: ["Europe", "Southwest Asia", "southern Siberia"],
     summary:
       "Our closest extinct relatives, known from bones, genomes, and a rich archaeological record. Stocky, large-brained, Eurasian. They mixed with sapiens and with Denisovans. They disappear as a distinct population around 40,000 years ago.",
@@ -546,7 +532,6 @@ export const taxa: Taxon[] = [
       "neanderthal-extinction",
     ],
     fossilIds: ["feldhofer", "la-chapelle", "shanidar"],
-    migrationIds: ["neanderthal-east"],
     morph: {
       vault: 0.68,
       brow: 0.88,
@@ -569,14 +554,14 @@ export const taxa: Taxon[] = [
     color: "#8b5e78",
     parentId: "heidelbergensis",
     cranialCapacityCc: [1100, 1500],
-    sites: ["denisova", "xiahe", "harbin"],
+    sites: ["denisova", "xiahe", "harbin", "penghu"],
     regions: ["Siberia", "Tibet", "East Asia", "genetically also Island Southeast Asia"],
     summary:
-      "A sister group to Neanderthals named from DNA in a finger bone at Denisova Cave. Fossils are still scarce: a mandible from Xiahe on the Tibetan Plateau, teeth, and a growing list of East Asian crania (Harbin / Homo longi, and possibly Yunxian) that some teams now place on this branch. Genetically they are not Neanderthals.",
+      "A sister group to Neanderthals named from DNA in a finger bone at Denisova Cave. Fossils are still scarce: a jaw from Xiahe on the Tibetan Plateau, another dredged up off Taiwan,[@tsutaya-2025] some teeth, and the great skull from Harbin, all tied to the group by their proteins or DNA. Genetically they are not Neanderthals.",
     anatomy:
-      "From genetics: divergence from Neanderthals on the order of several hundred thousand years. From bones: the Xiahe mandible is robust with large molars; Harbin is a huge, long cranium with a wide face. Match-ups between DNA populations and named fossils remain contested.",
+      "From genetics: divergence from Neanderthals on the order of several hundred thousand years. From bones: the Xiahe mandible is robust with large molars; Harbin is a huge, long cranium with a wide face. Whether other Chinese skulls, such as Dali and Jinniushan, belong here is not settled.",
     behavior:
-      "Occupied Denisova Cave in alternating or overlapping pulses with Neanderthals. High-altitude adaptation (EPAS1) in modern Tibetans traces to Denisovan-like ancestry. Multiple introgression pulses into ancestors of Papuans and other Eurasian groups.",
+      "Occupied Denisova Cave in alternating or overlapping pulses with Neanderthals. At Baishiya Cave on the Tibetan Plateau they hunted and butchered blue sheep and other animals until 48 to 32 thousand years ago, the date of a Denisovan rib found there.[@xia-2024] High-altitude adaptation (EPAS1) in modern Tibetans traces to Denisovan-like ancestry. Multiple introgression pulses into ancestors of Papuans and other Eurasian groups.",
     discovery:
       "mtDNA in 2010 (Krause), nuclear genome the same year (Reich).[@krause-2010,reich-2010] Xiahe mandible identified as Denisovan from its ancient proteins in 2019.[@chen-2019]",
     claimIds: [
@@ -585,8 +570,7 @@ export const taxa: Taxon[] = [
       "introgression",
       "craig-adam",
     ],
-    fossilIds: ["denisova-pinky", "xiahe", "harbin"],
-    migrationIds: ["denisovan-asia"],
+    fossilIds: ["denisova-pinky", "xiahe", "penghu-1", "harbin"],
     morph: {
       vault: 0.72,
       brow: 0.8,
@@ -612,15 +596,14 @@ export const taxa: Taxon[] = [
     sites: ["harbin"],
     regions: ["Northeast China"],
     summary:
-      "Named in 2021 from the Harbin cranium. A 2025 reconstruction of Yunxian 2 led Feng, Stringer and colleagues to treat the longi clade as the Asian sister of sapiens and to fold Denisovans into it. That tree is new, striking, and not yet a consensus.",
+      "Named in 2021 from the Harbin cranium. Proteins and DNA from the skull show it was a Denisovan. A 2025 reconstruction of the Yunxian 2 skull went further and made this whole branch the sister of sapiens, but the skull has since been re-dated and reassigned to erectus, so that tree is in doubt.",
     anatomy:
       "Massive cranium, long and low vault, large orbits, wide upper face, large brain. Mosaic of archaic and derived traits.",
     behavior: "Unknown beyond Middle Pleistocene East Asian archaeology in the same range.",
     discovery:
-      "Harbin skull reportedly found in 1933; scientific description and name in 2021.[@ji-2021] Yunxian 2 restudy in Science, 2025.[@feng-2025] Later in 2025, protein and mitochondrial DNA recovered from the Harbin skull matched the Denisovans,[@fu-2025-proteome,fu-2025-mtdna] so Homo longi and the Denisovans are increasingly treated as one population.",
+      "Harbin skull reportedly found in 1933; scientific description and name in 2021.[@ji-2021] In 2025, protein and mitochondrial DNA recovered from the Harbin skull matched the Denisovans,[@fu-2025-proteome,fu-2025-mtdna] so Homo longi and the Denisovans are increasingly treated as one population. The same year Feng and colleagues restored the crushed Yunxian 2 skull and placed it at the root of the longi branch;[@feng-2025] in 2026 the Yunxian layer was dated to about 1.77 million years and its skulls called Homo erectus.[@tu-2026]",
     claimIds: ["longi-denisovan", "lca-neand-sapiens"],
-    fossilIds: ["harbin", "yunxian"],
-    migrationIds: [],
+    fossilIds: ["harbin"],
     morph: {
       vault: 0.74,
       brow: 0.84,
@@ -652,7 +635,7 @@ export const taxa: Taxon[] = [
     behavior:
       "Symbolic behavior has deep African roots (pigment, beads, engraved ochre) well before the European Upper Paleolithic “revolution.” Later: agriculture, cities, this website.",
     discovery:
-      "Linnaeus, 1758. Fossil recognition of our own antiquity unfolded across the 19th and 20th centuries; An African origin gained the upper hand from the late 1980s, as genetic and fossil evidence accumulated, and was then complicated by ancient DNA showing interbreeding.[@green-2010]",
+      "Linnaeus, 1758. Fossil recognition of our own antiquity unfolded across the 19th and 20th centuries. An African origin gained the upper hand from the late 1980s, as genetic and fossil evidence accumulated, and was then complicated by ancient DNA showing interbreeding.[@green-2010]",
     claimIds: [
       "african-origin",
       "structured-africa",
@@ -662,7 +645,6 @@ export const taxa: Taxon[] = [
       "craig-adam",
     ],
     fossilIds: ["irhoud", "qafzeh6", "cro-magnon"],
-    migrationIds: ["ooa2", "sahul", "americas", "ice-free-corridor", "europe-up"],
     morph: {
       vault: 0.95,
       brow: 0.18,
