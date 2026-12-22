@@ -94,16 +94,16 @@ export function TimeMachine({ onOpen }: { onOpen: OpenFn }) {
       <div className="hero-scrim pointer-events-none absolute inset-0" />
       <div className="pointer-events-none relative mx-auto grid max-w-[1320px] gap-2 px-5 pt-8 sm:px-10 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:pt-8">
         <div className="contents lg:relative lg:z-10 lg:flex lg:flex-col lg:py-4 [&>*]:pointer-events-auto">
-          <p className="kicker order-1 text-[var(--mint)]">
+          <p className="kicker order-1 text-[var(--mint)] max-sm:whitespace-nowrap max-sm:text-[10px] max-sm:tracking-[0.06em]">
             Chapter {chapterIdx + 1} of {CHAPTERS.length} · {chapter.kicker}
           </p>
           <div key={`${chapter.id}-title`} className="fade-up order-1">
-            <h1 className="display mt-1 lg:mt-4 text-[38px] leading-[1.03] sm:text-[52px] xl:text-[58px]">
+            <h1 className="display mt-1 lg:mt-4 text-[32px] leading-[1.05] max-sm:min-h-[2.1em] sm:text-[52px] xl:text-[58px]">
               {chapter.title}
             </h1>
           </div>
           <div key={chapter.id} className="fade-up order-3" style={{ animationDelay: "70ms" }}>
-            <p className="mt-2 lg:mt-5 max-w-[520px] text-[16.5px] leading-[1.6] text-white/80">
+            <p className="mt-2 lg:mt-5 max-w-[520px] text-[16.5px] leading-[1.6] text-white/80 max-sm:min-h-[9.6em]">
               {chapter.body}
             </p>
             {claim ? (
@@ -131,7 +131,7 @@ export function TimeMachine({ onOpen }: { onOpen: OpenFn }) {
                 {aliveTaxa.length}
               </span>
             </p>
-            <div className="mt-2.5 flex min-h-[68px] flex-wrap content-start gap-1.5">
+            <div className="mt-2.5 flex min-h-[68px] flex-wrap max-sm:min-h-[172px] content-start gap-1.5">
               {aliveTaxa.length === 0 ? (
                 <span className="text-[13px] leading-relaxed text-white/50">
                   A gap in the fossil record: nothing is securely dated to this moment. The lineage did not stop; its

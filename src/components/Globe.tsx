@@ -171,7 +171,8 @@ export default function Globe({ highlight, anchor, apiRef, showRegions, showRout
     controls.dampingFactor = 0.08;
     controls.minPolarAngle = 0.2;
     controls.maxPolarAngle = Math.PI - 0.2;
-    // Let a vertical swipe scroll the page on touch screens.
+    // The canvas is wider and taller than the globe. A swipe that starts on the
+    // globe spins it; one that starts beside it scrolls the page (see onTouch).
     renderer.domElement.style.touchAction = "pan-y";
 
     // ---------------------------------------------------------------- globe
@@ -445,7 +446,6 @@ export default function Globe({ highlight, anchor, apiRef, showRegions, showRout
       const cy = a.top - box.top + a.height / 2;
       camera.setViewOffset(W, H, W / 2 - cx, H / 2 - cy, W, H);
       camera.updateProjectionMatrix();
-      controls.rotateSpeed = Math.min(1.1, (0.62 * H) / (radius * 2.6));
       leftEdge = a.left - box.left > 80 ? a.left - box.left - 20 : 0;
     };
     const ro = new ResizeObserver(resize);
@@ -534,6 +534,31 @@ export default function Globe({ highlight, anchor, apiRef, showRegions, showRout
       const [lat, lon] = vec3ToLatLon(hit);
       return { spot: null, taxa: regionsAtPoint(lat, lon, kaToX(ka, 1), ka) };
     };
+    /** Is this point of the window on the globe itself? */
+    const onGlobe = (clientX: number, clientY: number) => {
+      const b = el.getBoundingClientRect();
+      ndc.set(((clientX - b.left) / W) * 2 - 1, -((clientY - b.top) / H) * 2 + 1);
+      ray.setFromCamera(ndc, camera);
+      return ray.ray.intersectsSphere(ball);
+    };
+    // Runs before the controls see the press.
+    const gate = (e: PointerEvent) => {
+      if (e.isPrimary) controls.enabled = e.pointerType === "mouse" || onGlobe(e.clientX, e.clientY);
+    };
+    let pinch = 0;
+    const spread = (e: TouchEvent) =>
+      Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+    const onTouch = (e: TouchEvent) => {
+      // Cancelling the touch keeps the page still for the whole gesture.
+      if (e.cancelable && onGlobe(e.touches[0].clientX, e.touches[0].clientY)) e.preventDefault();
+      pinch = e.touches.length === 2 ? spread(e) : 0;
+    };
+    const onTouchMove = (e: TouchEvent) => {
+      if (!pinch || e.touches.length !== 2 || !controls.enabled) return;
+      const now = spread(e);
+      zoomBy(now / pinch);
+      pinch = now;
+    };
     const onMove = (e: PointerEvent) => {
       const r = el.getBoundingClientRect();
       mouse.x = e.clientX - r.left;
@@ -558,6 +583,9 @@ export default function Globe({ highlight, anchor, apiRef, showRegions, showRout
     canvas.addEventListener("pointerleave", onLeave);
     canvas.addEventListener("pointerdown", onDown);
     canvas.addEventListener("pointerup", onUp);
+    el.addEventListener("pointerdown", gate, true);
+    canvas.addEventListener("touchstart", onTouch, { passive: false });
+    canvas.addEventListener("touchmove", onTouchMove, { passive: true });
     let tipKey = "";
     const drawTip = () => {
       const got = mouse.over && !dragging ? probe() : null;
@@ -633,6 +661,8 @@ export default function Globe({ highlight, anchor, apiRef, showRegions, showRout
       controls.update();
       camDir.copy(camera.position).normalize();
       // The middle of the globe is nearer than its outline, so it is drawn larger.
+      // Turn by the same amount for a swipe of one globe-width at any size, and more finely when zoomed in.
+      controls.rotateSpeed = ((1.7 * H) / (2 * Math.PI * globeRadius)) * Math.min(1, (dist - 1) / (BASE / 1.12 - 1));
       kmPx = (6371 * (dist - 1)) / (globeRadius * Math.sqrt(BASE * BASE - 1));
     };
 
@@ -809,6 +839,9 @@ export default function Globe({ highlight, anchor, apiRef, showRegions, showRout
       canvas.removeEventListener("pointerleave", onLeave);
       canvas.removeEventListener("pointerdown", onDown);
       canvas.removeEventListener("pointerup", onUp);
+      el.removeEventListener("pointerdown", gate, true);
+      canvas.removeEventListener("touchstart", onTouch);
+      canvas.removeEventListener("touchmove", onTouchMove);
       if (apiRef) apiRef.current = null;
       scene.traverse((o) => {
         const mesh = o as THREE.Mesh;
